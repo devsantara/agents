@@ -11,7 +11,7 @@
 - [Upgrade](#upgrade)
 - [`go.mod` and `go.sum`](#gomod-and-gosum)
 - [Pins](#pins)
-- [Cooldown](#cooldown)
+- [Minimum release age](#minimum-release-age)
 - [Coupled groups](#coupled-groups)
 
 ## Detect
@@ -44,7 +44,7 @@ Direct dependencies are the `require` lines without `// indirect`. `.Update` sho
 ## Registry metadata (no execution)
 
 ```bash
-python3 <skill>/scripts/list_versions.py --ecosystem go <module> <current> <target> --cooldown-days 7
+python3 <skill>/scripts/list_versions.py --ecosystem go <module> <current> <target>
 curl -s https://proxy.golang.org/<module>/@v/list            # versions (uppercase letters are escaped as !lowercase)
 curl -s https://proxy.golang.org/<module>/@v/<version>.info  # publish time
 curl -s https://proxy.golang.org/<module>/@v/<version>.mod   # that version's go.mod: its requirements and go directive
@@ -92,7 +92,7 @@ go build ./... && go vet ./... && go test ./...
 
 ## Pins
 
-Under rule 8 these are pins. A plain `require` at a specific version is not; that is how every Go dependency is declared.
+Under rule 8 these are pins. A plain `require` at a specific version is not (that is how every Go dependency is declared), unless a comment on it says to hold it.
 
 | Mechanism | Meaning |
 | :-- | :-- |
@@ -101,7 +101,7 @@ Under rule 8 these are pins. A plain `require` at a specific version is not; tha
 | `// indirect` requirement held above what the graph needs | A transitive version raised by hand, usually for a vulnerability |
 | Renovate / Dependabot ignore rules | In their config files |
 
-`go.mod` allows comments; read the lines around the directive. Otherwise:
+`go.mod` allows comments, and the reason for a pin is in the comment on or above the directive. When the directive is dropped, remove its comment too. If there is no comment:
 
 ```bash
 git log -S'<module>' --format='%h %ad %an%n  %s%n%b' --date=short -- go.mod
@@ -109,9 +109,9 @@ git log -S'<module>' --format='%h %ad %an%n  %s%n%b' --date=short -- go.mod
 
 A `replace` pointing at a fork exists because upstream lacked a fix. Check whether the upstream target version now contains it (the fork's extra commits against the upstream changelog). If it does, drop the directive with `go mod edit -dropreplace=<module>` and run `go mod tidy`. A `replace` to a local path is a development setup, not an upgrade candidate; report it and leave it.
 
-## Cooldown
+## Minimum release age
 
-Go has no native minimum-release-age setting. Enforce it by choosing the target explicitly from the version list with publish times.
+Go has no minimum-release-age setting, and the skill does not add one of its own (rule 9). The target is the latest version that passes the audit. Publish dates from `scripts/list_versions.py` are still useful context for the publisher and identity checks.
 
 ## Coupled groups
 

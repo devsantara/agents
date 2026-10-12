@@ -14,7 +14,7 @@ Flags change between package manager versions. Check the installed version first
 - [Packages that need a build step](#packages-that-need-a-build-step)
 - [Lockfile](#lockfile)
 - [Pins](#pins)
-- [Native cooldown settings](#native-cooldown-settings)
+- [Minimum release age](#minimum-release-age)
 - [Coupled groups](#coupled-groups)
 
 ## Detect
@@ -53,7 +53,7 @@ Yarn berry has no built-in non-interactive `outdated`. Read the direct dependenc
 
 Workspaces: `npm outdated --workspaces` (or `-w <name>`), `pnpm -r outdated` (or `--filter <name>`).
 
-"Wanted" is the highest version inside the declared range; "latest" is the `latest` dist-tag. The target for this skill is the latest **safe** version, which may be either or neither.
+Ignore "wanted" (the highest version inside the declared range): the range does not limit an upgrade. Use "current" and "latest". When the package manager has a release-age setting, the "latest" it reports already respects it, which is what the skill wants; see [Minimum release age](#minimum-release-age).
 
 ## Registry metadata (no execution)
 
@@ -69,7 +69,7 @@ npm view <pkg>@<ver> dist --json                          # tarball, integrity, 
 Helpers:
 
 ```bash
-python3 <skill>/scripts/list_versions.py --ecosystem npm <pkg> <current> <target> --cooldown-days 7
+python3 <skill>/scripts/list_versions.py --ecosystem npm <pkg> <current> <target>
 python3 <skill>/scripts/npm_meta_diff.py <pkg> <current> <target>
 ```
 
@@ -151,7 +151,7 @@ Many such packages now ship prebuilt binaries as optional dependencies (`@esbuil
 
 ## Pins
 
-Under rule 8 these are pins. Exact versions in `dependencies` are not.
+Under rule 8 these are pins. An exact version in `dependencies` is not, unless it carries a comment saying to hold it.
 
 | Mechanism | Where |
 | :-- | :-- |
@@ -162,7 +162,7 @@ Under rule 8 these are pins. Exact versions in `dependencies` are not.
 | Renovate `ignoreDeps`, `packageRules` with `enabled: false` or `allowedVersions` | Renovate config |
 | Dependabot `ignore` entries | `.github/dependabot.yml` |
 
-`package.json` cannot hold comments, so the reason for an override is usually in git history:
+The reason for a pin is in its comment. `pnpm-workspace.yaml`, `.yarnrc.yml`, and Renovate's JSON5 config take ordinary comments. `package.json` cannot, so look for the conventions people use instead: a `"//"` key, or a `"//overrides"` / `"//dependencies"` object keyed by package name next to the real one. When a pin is removed, remove its comment entry too. If there is no comment, fall back to git history:
 
 ```bash
 git log -S'"<name>"' --format='%h %ad %an%n  %s%n%b' --date=short -- package.json
@@ -172,16 +172,29 @@ To test whether an override is still needed, check what the graph would resolve 
 
 Removing an override: delete the entry with `npm pkg delete overrides.<name>` (use bracket form for scoped names, `npm pkg delete 'overrides[@scope/name]'`), then run the install so the lockfile re-resolves, and confirm the resolved version in the lockfile diff. A patched dependency (`patches/`) being upgraded needs the patch re-evaluated against the new version: check whether upstream fixed what the patch does; if so remove the patch, if not it is a required change to regenerate it, and a REVIEW item if that is not straightforward.
 
-## Native cooldown settings
+## Minimum release age
 
-Useful as a second guard; they do not replace choosing the target explicitly. Availability depends on the installed version, so confirm before relying on any of them.
+The package manager owns this (rule 9). Find out whether the project has it configured, never change or bypass it, and do not add a wait of your own.
 
-- npm: `--before=<ISO date>` resolves as if no version newer than that date exists. Recent npm versions also have a `min-release-age` config (check `npm config ls -l | grep -i release`).
-- pnpm: `minimumReleaseAge` (minutes) in `pnpm-workspace.yaml`, with `minimumReleaseAgeExclude` for exceptions.
-- yarn berry: `npmMinimalAgeGate` in `.yarnrc.yml`.
-- bun: `minimumReleaseAge` (seconds) in `bunfig.toml`.
+| Package manager | Setting | Where |
+| :-- | :-- | :-- |
+| npm | `min-release-age` (days), `min-release-age-exclude` | `.npmrc`; check with `npm config get min-release-age` |
+| pnpm | `minimumReleaseAge` (minutes), `minimumReleaseAgeExclude` | `pnpm-workspace.yaml` |
+| yarn berry | `npmMinimalAgeGate`, `npmPreapprovedPackages` | `.yarnrc.yml` |
+| bun | `minimumReleaseAge` (seconds) | `bunfig.toml` |
 
-If the project already sets one, use the larger of that value and the run's cooldown.
+Availability depends on the installed version, so confirm with the tool's own help before assuming a setting is honored.
+
+How it shows up, using npm as the example:
+
+- `npm outdated` reports the newest *allowed* version as "latest".
+- `npm install <pkg>@latest --dry-run --ignore-scripts` resolves to the newest allowed version. A dry run installs and executes nothing, so it is a safe way to ask "what would you pick?".
+- `npm install <pkg>@<too-new version>` fails with `ETARGET ... with a date before <date>`. That is the setting working. Take the version the package manager offers instead.
+- `npm view <pkg> dist-tags.latest` and `scripts/list_versions.py` read the registry directly and ignore the setting. Use them to find out what is being held, for the **Upcoming** line.
+
+Do not add a package to the exclude list, pass a flag that zeroes the setting, or set `--before` to get a newer version in. If the user wants an exception, they make it.
+
+If the project has no setting and the package manager supports one, upgrade to latest and suggest the setting once in the note's opening paragraph.
 
 ## Coupled groups
 

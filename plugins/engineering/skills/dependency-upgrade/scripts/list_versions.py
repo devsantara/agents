@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """List every released version in (current, target] with publish dates.
 
-Read-only: queries registry metadata, installs and executes nothing.
+Read-only: queries registry metadata, installs and executes nothing. It applies
+no release-age rule of its own: that is the package manager's job. Ages are
+printed as context only.
 
   list_versions.py --ecosystem npm   <pkg>    <current> <target|latest>
   list_versions.py --ecosystem pypi  <pkg>    <current> <target|latest>
@@ -9,7 +11,6 @@ Read-only: queries registry metadata, installs and executes nothing.
   list_versions.py --ecosystem cargo <crate>  <current> <target|latest>
 
 Options:
-  --cooldown-days N       flag versions younger than N days (default 7)
   --include-prerelease    keep pre-release versions
   --registry URL          override the registry / proxy base URL
   --json                  machine-readable output
@@ -152,7 +153,6 @@ def main():
     ap.add_argument("package")
     ap.add_argument("current")
     ap.add_argument("target", help="a version, or 'latest'")
-    ap.add_argument("--cooldown-days", type=float, default=7)
     ap.add_argument("--include-prerelease", action="store_true")
     ap.add_argument("--registry")
     ap.add_argument("--json", action="store_true")
@@ -187,14 +187,11 @@ def main():
         t = parse_time(r["published"])
         r["age_days"] = round((now - t).total_seconds() / 86400, 1) if t else None
         r["published"] = t.strftime("%Y-%m-%d") if t else None
-        if r["age_days"] is not None and r["age_days"] < args.cooldown_days:
-            r["flags"].append("cooldown")
-            r["clears_cooldown_on"] = (t + datetime.timedelta(days=args.cooldown_days)).strftime("%Y-%m-%d")
         if is_prerelease(r["version"]):
             r["flags"].append("prerelease")
 
-    blocking = {"cooldown", "yanked", "deprecated"}
-    eligible = [r["version"] for r in in_range if not blocking & set(r["flags"]) and r["age_days"] is not None]
+    blocking = {"yanked", "deprecated"}
+    usable = [r["version"] for r in in_range if not blocking & set(r["flags"])]
     result = {
         "ecosystem": args.ecosystem,
         "package": args.package,
@@ -202,9 +199,8 @@ def main():
         "target": target,
         "registry_latest": latest,
         "newest_version_overall": newest,
-        "cooldown_days": args.cooldown_days,
         "count": len(in_range),
-        "newest_eligible": eligible[-1] if eligible else None,
+        "newest_usable": usable[-1] if usable else None,
         "versions": in_range,
     }
     if args.json:
@@ -221,15 +217,10 @@ def main():
     print()
     if not in_range:
         print("Nothing in range. Check that the current version exists and is older than the target.")
-    elif result["newest_eligible"] == target:
-        print(f"Newest eligible version: {target} (the target passes the {args.cooldown_days:g}-day cooldown).")
-    elif result["newest_eligible"]:
-        held = [r for r in in_range if vkey(r["version"]) > vkey(result["newest_eligible"])]
-        print(f"Newest eligible version: {result['newest_eligible']}. Held back: " + "; ".join(
-            f"{r['version']} ({', '.join(r['flags'])}" + (f", clears {r['clears_cooldown_on']}" if r.get("clears_cooldown_on") else "") + ")"
-            for r in held))
-    else:
-        print("No eligible version in range (all are inside the cooldown, yanked, deprecated, or undated).")
+    elif result["newest_usable"] != target:
+        print(f"note: {target} is yanked or deprecated; newest version that is neither: {result['newest_usable'] or 'none in range'}")
+    print("This reads the registry directly. A release-age setting in the package manager may hold some of these back;")
+    print("the package manager's own `outdated` output says which version it will actually resolve.")
 
 
 if __name__ == "__main__":

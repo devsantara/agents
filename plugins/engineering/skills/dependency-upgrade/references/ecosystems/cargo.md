@@ -11,7 +11,7 @@
 - [Upgrade](#upgrade)
 - [`Cargo.lock`](#cargolock)
 - [Pins](#pins)
-- [Cooldown](#cooldown)
+- [Minimum release age](#minimum-release-age)
 - [Coupled groups](#coupled-groups)
 
 ## Detect
@@ -44,7 +44,7 @@ cargo info <crate>                     # latest version, rust-version, features
 `cargo update --dry-run` only shows semver-compatible moves. To find newer incompatible versions (a new major, or a new minor for `0.x` crates, which Cargo treats as breaking), compare each direct dependency's resolved version with the newest version from crates.io:
 
 ```bash
-python3 <skill>/scripts/list_versions.py --ecosystem cargo <crate> <current> latest --cooldown-days 7
+python3 <skill>/scripts/list_versions.py --ecosystem cargo <crate> <current> latest
 ```
 
 ## Registry metadata (no execution)
@@ -113,11 +113,11 @@ cargo check --all-targets && cargo clippy --all-targets && cargo test
 
 - Written by Cargo, never by hand.
 - Review after every bump: new packages (each one that has a build script or is a proc-macro gets its script read), a second major of a crate that used to be unified, `source` lines pointing anywhere other than the expected registry, checksum changes on an unchanged version.
-- Libraries sometimes do not commit `Cargo.lock`. Then there is no lockfile diff; record the before/after of `cargo tree` instead and say so in the baseline.
+- Libraries sometimes do not commit `Cargo.lock`. Then there is no lockfile diff; compare the before/after of `cargo tree` instead, and say so in the note's Verification lines.
 
 ## Pins
 
-Under rule 8 these are pins. A version requirement in `[dependencies]`, including an exact `=1.2.3`, is a style and stays upgradable; keep its operator.
+Under rule 8 these are pins. A version requirement in `[dependencies]`, including an exact `=1.2.3`, is a style and stays upgradable (keep its operator), unless a comment on it says to hold it.
 
 | Mechanism | Meaning |
 | :-- | :-- |
@@ -128,7 +128,7 @@ Under rule 8 these are pins. A version requirement in `[dependencies]`, includin
 | cargo-deny `skip` / `ban` entries, cargo-vet exemptions | Policy records with reasons attached |
 | Renovate / Dependabot ignore rules | In their config files |
 
-`Cargo.toml` allows comments; read the lines around the entry. Otherwise:
+`Cargo.toml` allows comments, and the reason for a pin is in the comment on or above the entry. When the entry is removed, remove its comment too. If there is no comment:
 
 ```bash
 git log -S'<crate>' --format='%h %ad %an%n  %s%n%b' --date=short -- Cargo.toml
@@ -136,9 +136,9 @@ git log -S'<crate>' --format='%h %ad %an%n  %s%n%b' --date=short -- Cargo.toml
 
 A `[patch]` to a fork exists because upstream lacked something. Check whether the upstream target version contains it. If it does, remove the patch entry, run `cargo update -p <crate>`, and confirm in `Cargo.lock` that the crate now comes from the registry.
 
-## Cooldown
+## Minimum release age
 
-Cargo has no native minimum-release-age setting. Enforce it by choosing the target explicitly from the version list with publish times and using `--precise`.
+Cargo has no minimum-release-age setting, and the skill does not add one of its own (rule 9). The target is the latest version that passes the audit. Publish dates from `scripts/list_versions.py` are still useful context for the publisher and identity checks.
 
 ## Coupled groups
 

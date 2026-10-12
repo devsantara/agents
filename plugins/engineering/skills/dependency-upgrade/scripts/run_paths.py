@@ -3,8 +3,7 @@
 
 Read-only: inspects the repository, creates nothing.
 
-  run_paths.py                       # date, next free run folder, next free branch
-  run_paths.py @types/react lodash   # also the <dep> filename for each package
+  run_paths.py      # date, next free note path, next free branch name
 
 Options:
   --repo PATH    repository to inspect (default: current directory)
@@ -33,13 +32,8 @@ def next_free(base, taken):
     return f"{base}-{n}"
 
 
-def dep_filename(name):
-    return name.replace("/", "__") + ".md"
-
-
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("deps", nargs="*")
     ap.add_argument("--repo", default=".")
     ap.add_argument("--date")
     args = ap.parse_args()
@@ -59,7 +53,9 @@ def main():
         if "/" in ref:
             existing.add(ref.split("/", 1)[1])
 
-    run_name = next_free(date, lambda n: os.path.exists(os.path.join(docs_root, n)))
+    # A name is taken if a note (<name>.md) or anything else by that name exists.
+    run_name = next_free(date, lambda n: os.path.exists(os.path.join(docs_root, n + ".md"))
+                         or os.path.exists(os.path.join(docs_root, n)))
     branch = next_free(f"chore/upgrade-{date}", lambda n: n in existing)
     _, current = git(root, "rev-parse", "--abbrev-ref", "HEAD")
     _, dirty = git(root, "status", "--porcelain")
@@ -69,11 +65,10 @@ def main():
         "git_root": root,
         "current_branch": current,
         "working_tree_clean": dirty == "",
-        "run_dir": os.path.join("docs", "dependency-upgrade", run_name),
-        "run_dir_is_suffixed": run_name != date,
+        "note": os.path.join("docs", "dependency-upgrade", run_name + ".md"),
+        "note_is_suffixed": run_name != date,
         "branch": branch,
         "branch_is_suffixed": branch != f"chore/upgrade-{date}",
-        "dep_files": {d: dep_filename(d) for d in args.deps},
     }
     print(json.dumps(result, indent=2))
 

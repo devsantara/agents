@@ -13,7 +13,7 @@ Flags change between tool versions. Check the installed version first and confir
 - [Install without building](#install-without-building)
 - [Lockfile](#lockfile)
 - [Pins](#pins)
-- [Native cooldown settings](#native-cooldown-settings)
+- [Minimum release age](#minimum-release-age)
 - [Coupled groups](#coupled-groups)
 
 ## Detect
@@ -57,7 +57,7 @@ The PyPI JSON API returns everything the audit needs and executes nothing.
 ```bash
 curl -s https://pypi.org/pypi/<pkg>/json            # all releases, upload times, yanked flags, project_urls
 curl -s https://pypi.org/pypi/<pkg>/<ver>/json      # one version: requires_dist, requires_python, license, files
-python3 <skill>/scripts/list_versions.py --ecosystem pypi <pkg> <current> <target> --cooldown-days 7
+python3 <skill>/scripts/list_versions.py --ecosystem pypi <pkg> <current> <target>
 ```
 
 Compare between the two versions: `info.requires_dist` (new dependencies), `info.requires_python`, `info.license` / `info.license_expression`, `info.project_urls` (repository change), `info.yanked`, and the file list in `urls` (did a version stop shipping wheels?).
@@ -107,9 +107,9 @@ Always name the exact audited version.
 
 Notes:
 
-- `--no-build` (uv) and `--only-binary=:all:` (pip) fail when a package has no wheel for this platform. That failure is information: the package needs an sdist build. Read its build configuration (and its build dependencies), then allow a source build for that one package: with pip, `--only-binary=:all: --no-binary <pkg>`; with uv, the error names the packages that lack wheels, so re-run without `--no-build` only once every one of them has been read. A package that had wheels at the current version and has none at the target is worth a sentence in the security file.
+- `--no-build` (uv) and `--only-binary=:all:` (pip) fail when a package has no wheel for this platform. That failure is information: the package needs an sdist build. Read its build configuration (and its build dependencies), then allow a source build for that one package: with pip, `--only-binary=:all: --no-binary <pkg>`; with uv, the error names the packages that lack wheels, so re-run without `--no-build` only once every one of them has been read. A package that had wheels at the current version and has none at the target is worth a **Security** line in the note.
 - Keep the manifest's constraint style: `==` stays `==`, `>=x,<y` keeps its shape, `~=` stays `~=`.
-- A plain `requirements.txt` with no lockfile gives no record of transitive versions. Say so in the baseline; the lockfile-diff review in Phase 5 becomes a before/after `pip freeze` comparison.
+- A plain `requirements.txt` with no lockfile gives no record of transitive versions. Keep that in mind for the note's Verification lines; the lockfile-diff review in Phase 5 becomes a before/after `pip freeze` comparison.
 
 ## Lockfile
 
@@ -119,7 +119,7 @@ Notes:
 
 ## Pins
 
-Under rule 8 these are pins. `==` in a requirements file or `pyproject.toml` is a style, not a pin.
+Under rule 8 these are pins. `==` in a requirements file or `pyproject.toml` is a style, not a pin, unless a comment on the line says to hold it.
 
 | Mechanism | Where |
 | :-- | :-- |
@@ -129,7 +129,7 @@ Under rule 8 these are pins. `==` in a requirements file or `pyproject.toml` is 
 | `[tool.poetry.dependencies]` entries for packages the project does not import | transitive pins disguised as direct dependencies; look for a comment |
 | Renovate / Dependabot ignore rules | their config files |
 
-Python manifests allow comments, so read them. Otherwise:
+Python manifests allow comments, and the reason for a pin is in the comment on or above its line. When a pin is removed, remove the comment too. If there is no comment:
 
 ```bash
 git log -S'<name>' --format='%h %ad %an%n  %s%n%b' --date=short -- pyproject.toml requirements*.txt constraints*.txt
@@ -137,12 +137,15 @@ git log -S'<name>' --format='%h %ad %an%n  %s%n%b' --date=short -- pyproject.tom
 
 To test whether a constraint is still needed, check what the requiring package asks for at its target version (`requires_dist` from the JSON API) and whether the version that would resolve without the constraint is outside the problem range.
 
-## Native cooldown settings
+## Minimum release age
 
-- uv: `--exclude-newer <date>` (or `exclude-newer` in `[tool.uv]`) ignores anything uploaded after that date.
-- pip: recent versions have `--uploaded-prior-to <date>`; check `pip install --help`.
+The package manager owns this (rule 9); the skill adds no wait of its own and never loosens the project's.
 
-If the project already sets one, use the larger of that and the run's cooldown.
+- uv: `exclude-newer` in `[tool.uv]` (a date or, in recent versions, a duration), or `UV_EXCLUDE_NEWER`. Resolution ignores anything uploaded after it, so `uv lock --upgrade-package` and `uv tree --outdated` already reflect it.
+- pip: recent versions have `--uploaded-prior-to <date>` (also settable in `pip.conf`); check `pip install --help`.
+- poetry: no setting.
+
+Where a setting exists, the newest version the tool resolves is the target; do not pass a flag that overrides it. The PyPI JSON API and `scripts/list_versions.py` ignore the setting, which is how to see what is being held for the **Upcoming** line.
 
 ## Coupled groups
 
