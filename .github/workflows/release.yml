@@ -65,8 +65,8 @@ jobs:
         with:
           # Bumps package.json, writes CHANGELOG.md, then syncs plugin.json
           script: pnpm run version
-          pr-title: 'chore(release): version plugins'
-          commit-message: 'chore(release): version plugins'
+          pr-title: "chore(release): version plugins"
+          commit-message: "chore(release): version plugins"
         env:
           GITHUB_TOKEN: ${{ github.token }} # for @changesets/changelog-github to link PRs and commits
 

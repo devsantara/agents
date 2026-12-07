@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/devsantara/agents/plugins/engineering/skills/deps-audit/references/verdicts.schema.json",
+  "title": "deps-audit verdicts.json",
+  "description": "Machine-readable result of a deps-audit run. schema_version 1. Any breaking change bumps schema_version; callers stop on a version they do not know. Rules a schema cannot express (fail-closed, B implies BLOCK) are enforced by scripts/validate_verdicts.py.",
+  "type": "object",
+  "required": ["schema_version", "mode", "generated_at", "packages"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "mode": { "enum": ["audit", "gate", "diff"] },
+    "generated_at": { "type": "string", "format": "date-time" },
+    "packages": {
+      "type": "array",
+      "description": "Gate and diff: every package checked. Audit: only packages with findings or not-checked items.",
+      "items": { "$ref": "#/$defs/package" }
+    },
+    "summary": {
+      "type": "object",
+      "description": "Optional counts, for example packages_checked, by_verdict, by_priority."
+    },
+    "not_checked": {
+      "type": "array",
+      "description": "Optional. Checks that could not run for the whole run, each starting with the check letter.",
+      "items": { "type": "string", "pattern": "^[A-G]\\b" }
+    }
+  },
+  "$defs": {
+    "package": {
+      "type": "object",
+      "required": [
+        "name",
+        "ecosystem",
+        "from",
+        "to",
+        "verdict",
+        "fallback_version",
+        "findings",
+        "not_checked"
+      ],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "ecosystem": { "enum": ["npm", "pypi", "go", "cargo"] },
+        "from": {
+          "type": ["string", "null"],
+          "description": "Version currently installed. null for a new dependency and in audit mode."
+        },
+        "to": {
+          "type": ["string", "null"],
+          "description": "Version being gated, or the installed version in audit mode."
+        },
+        "verdict": { "enum": ["SAFE", "REVIEW", "BLOCK"] },
+        "fallback_version": {
+          "type": ["string", "null"],
+          "description": "Newest version that would pass, when the verdict is REVIEW or BLOCK and one exists."
+        },
+        "findings": { "type": "array", "items": { "$ref": "#/$defs/finding" } },
+        "not_checked": {
+          "type": "array",
+          "description": "Check letter, then the reason, for example \"C: registry unreachable (HTTP 503)\". A package with A or B here cannot be SAFE.",
+          "items": { "type": "string", "pattern": "^[A-G]\\b" }
+        }
+      }
+    },
+    "finding": {
+      "type": "object",
+      "required": ["check", "id", "priority", "summary", "evidence"],
+      "properties": {
+        "check": { "enum": ["A", "B", "C", "D", "E", "F", "G"] },
+        "id": {
+          "type": ["string", "null"],
+          "description": "Advisory ID (GHSA, CVE, OSV, MAL) or null."
+        },
+        "priority": { "enum": ["P0", "P1", "P2", "P3"] },
+        "summary": { "type": "string", "minLength": 1 },
+        "evidence": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Where the claim comes from: advisory ID and source, registry field, path inside the package, or file:line in the project."
+        }
+      }
+    }
+  }
+}
