@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: oak-tree-wind-sway
+expected_outcome: |
+  A single faceted low poly oak tree mesh at real scale (about 4-6 m), flat shaded with planar faces and a small palette, pivot at the base on the ground, within a tree budget (300-3500 triangles), with roots that grow out of the trunk and a dense crown of many overlapping clumps, designed after game art references, rigged with a gentle seamlessly looping wind sway clip, collision included, and the user's existing scene objects left untouched.

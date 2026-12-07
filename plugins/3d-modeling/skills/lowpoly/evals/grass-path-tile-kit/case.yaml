@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: grass-path-tile-kit
+expected_outcome: |
+  Three faceted low poly ground tiles (grass, straight dirt path, path corner), each exactly 2 x 2 m with the pivot at the tile center at walking height, flat shaded, borders that match so tiles placed next to each other leave no gaps or steps, path edges that line up across tiles, the path sunk into the ground behind a visible bank, small 3D dressing (stones, tufts, flowers) on every tile, one shared material, and the user's existing scene objects left untouched.

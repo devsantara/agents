@@ -5,5 +5,11 @@
     "name": "Devsantara",
     "url": "https://github.com/devsantara"
   },
-  "plugins": []
+  "plugins": [
+    {
+      "name": "3d-modeling",
+      "source": "./plugins/3d-modeling",
+      "description": "Skills and tools for 3D modeling, animation and game art in Blender"
+    }
+  ]
 }

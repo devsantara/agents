@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "_about": "Project style sheet for faceted low poly assets. Every build reads this file, so changing a value here changes the whole project. The palette is APPEND-ONLY: existing assets point at swatch positions, so never reorder or delete colors; add new ones at the end.",
+
+  "style_level": 1,
+  "units": "meters",
+  "grid": 2.0,
+  "fps": 24,
+  "forward": "-Y",
+
+  "segments": {
+    "_about": "Sides for round things by size class. One count per class across the project keeps round things matching.",
+    "tiny": 5,
+    "small": 6,
+    "medium": 8,
+    "large": 10,
+    "hero": 12
+  },
+
+  "chamfer": 0.02,
+  "min_feature": 0.04,
+
+  "palette": {
+    "cols": 8,
+    "swatch_px": 16,
+    "colors": [
+      ["leaf_dark", "#3D6830"],
+      ["leaf", "#5B8E35"],
+      ["leaf_light", "#88B744"],
+      ["grass_dark", "#5B8132"],
+      ["grass", "#7DA443"],
+      ["grass_light", "#A3C55E"],
+      ["bark_dark", "#4A3426"],
+      ["bark", "#6E4C33"],
+      ["wood", "#8E6642"],
+      ["wood_light", "#B68D5F"],
+      ["dirt", "#8A6B4C"],
+      ["path", "#B79C72"],
+      ["sand", "#DCC89C"],
+      ["stone_dark", "#5D5956"],
+      ["stone", "#858079"],
+      ["stone_light", "#A9A49B"],
+      ["stone_pale", "#CBC5B9"],
+      ["slate_dark", "#3D4A63"],
+      ["slate", "#566886"],
+      ["slate_light", "#7889A6"],
+      ["red_dark", "#8C2E2A"],
+      ["red", "#C4473A"],
+      ["rose", "#DE8A7A"],
+      ["orange", "#D9832C"],
+      ["ochre", "#CFA03C"],
+      ["yellow", "#EDCB5C"],
+      ["straw", "#DDBF7C"],
+      ["cream", "#E8DAB9"],
+      ["paper_white", "#F3EFE5"],
+      ["snow", "#E8EEF3"],
+      ["ice", "#A9D3E0"],
+      ["water", "#4B97B6"],
+      ["water_dark", "#2E6C8C"],
+      ["cloth_blue", "#405F9B"],
+      ["cloth_navy", "#2D3B5E"],
+      ["plum", "#6D4A7D"],
+      ["lavender", "#9F8BBC"],
+      ["teal", "#3C8C84"],
+      ["skin_light", "#F1CBA8"],
+      ["skin", "#DCA37C"],
+      ["skin_tan", "#B87B55"],
+      ["skin_dark", "#7E5038"],
+      ["iron_dark", "#3B3E44"],
+      ["iron", "#60656D"],
+      ["steel", "#9097A0"],
+      ["gold", "#CDA43D"],
+      ["copper", "#B26C40"],
+      ["charcoal", "#2B2B30"],
+      ["ink", "#17171B"],
+      ["glow", "#FFC861"]
+    ],
+    "emissive": ["glow"]
+  },
+
+  "material": {
+    "name": "M_lowpoly_palette",
+    "glow_name": "M_lowpoly_glow",
+    "image_name": "T_lowpoly_palette",
+    "roughness": 0.95,
+    "backface_culling": true
+  },
+
+  "categories": {
+    "_about": "Asset name = <prefix>_<object>_<variant>. budget = default budget class. pivot = default pivot rule.",
+    "env":   {"prefix": "env",  "budget": "tree",            "pivot": "base"},
+    "tile":  {"prefix": "tile", "budget": "tile",            "pivot": "tile"},
+    "bldg":  {"prefix": "bldg", "budget": "building",        "pivot": "base"},
+    "prop":  {"prefix": "prop", "budget": "medium_prop",     "pivot": "base"},
+    "tool":  {"prefix": "tool", "budget": "tool",            "pivot": "grip"},
+    "acc":   {"prefix": "acc",  "budget": "accessory",       "pivot": "socket"},
+    "char":  {"prefix": "char", "budget": "character",       "pivot": "base"},
+    "crea":  {"prefix": "crea", "budget": "creature",        "pivot": "base"}
+  },
+
+  "budgets": {
+    "_about": "Triangle ranges [min, max]. Approximate, from public stylized packs (see references/low-poly-3d-game-art.md, Budgets), with tree, plant and tile raised after review: a dense crown, rounded roots and modeled supporting details (curved two-tone tufts, lit stones, mushrooms, flowers with petals) read far richer at the game camera. For forests or large fields of many instances, build plain or small variants at the low end. Replace with measured numbers when the project has them.",
+    "small_prop": [20, 300],
+    "medium_prop": [100, 800],
+    "tool": [60, 600],
+    "accessory": [20, 400],
+    "plant": [30, 500],
+    "rock": [20, 300],
+    "tree": [300, 3500],
+    "tile": [100, 1500],
+    "building_module": [50, 500],
+    "building": [500, 3000],
+    "character": [500, 5000],
+    "creature": [300, 3000],
+    "vehicle": [500, 4000]
+  },
+
+  "humanoid": {
+    "_about": "Shared body contract so hats, tools and clips fit every adult humanoid. Faces -Y, left = +X. Head is a box (width x depth x height) starting at head_bottom_z; hair adds at most 0.02 per side and stays inside the box footprint on top. The 'hat' socket sits on the head axis at hat_socket_z (brim height, just above the brow): a hat modeled with its rim at z=0 and an opening radius of at least hat_inner_radius fits every character. Hand sockets sit in the palm; a tool's grip origin goes there. Children or giants: scale the whole character and its sockets, and say so.",
+    "height": 1.6,
+    "heads_tall": 3.5,
+    "head_width": 0.40,
+    "head_depth": 0.36,
+    "head_height": 0.42,
+    "head_bottom_z": 1.12,
+    "hat_socket": "hat",
+    "hat_socket_z": 1.455,
+    "hat_inner_radius": 0.28,
+    "hand_sockets": ["hand_r", "hand_l"],
+    "max_influences": 4
+  },
+
+  "preview": {
+    "size": 384,
+    "game_camera": {"elevation_deg": 35, "azimuth_deg": -40, "fov_deg": 40, "screen_width_m": 16, "screen_px": 1920},
+    "human_scale_height": 1.75,
+    "background": "#E4E7EA"
+  }
+}

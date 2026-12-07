@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: miner-npc-idle-walk
+expected_outcome: |
+  A faceted low poly humanoid miner character at human scale (about 1.5-1.9 m) with a hard hat that has a lamp and a pickaxe held in a hand, skinned to an armature, with a seamless idle loop and an in-place walk loop that visibly moves the legs and arms, the pickaxe following the hand, within a character budget, designed after how games show a miner (game art references first), and the user's existing scene objects left untouched.

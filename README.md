@@ -14,7 +14,9 @@
 
 This repository is a Claude Code plugin marketplace. Each plugin lives in its own directory under `plugins/` and is installed separately.
 
-No plugins have been published yet. See [Adding a plugin](#adding-a-plugin).
+| Plugin                               | Description                                                         |
+| :----------------------------------- | :------------------------------------------------------------------ |
+| [3d-modeling](./plugins/3d-modeling) | Skills and tools for 3D modeling, animation and game art in Blender |
 
 ## Install
 
