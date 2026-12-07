@@ -1,4 +1,4 @@
 schema_version: "1.1"
 name: fence-gate-z-brace
 expected_outcome: |
-  Two faceted low poly assets: a 2 m wooden fence section with two rails between its posts, and a matching gate with a Z brace (two horizontal rails and a diagonal between them). Rails butt into the posts and the Z brace's ends are cut into the rail corners, with no gap at any joint. Delivered as .glb and .blend per asset with preview and close-up sheets.
+  Two faceted low poly assets: a 2 m wooden fence section with two rails between its posts, and a matching gate with a Z brace (two horizontal rails and a diagonal between them). Rails butt into the posts and the Z brace's ends are cut into the rail corners, with no gap at any joint. Delivered as .glb and .blend per asset with preview and close-up sheets. The gate's Z brace rises from the hinge side's bottom rail to the latch side's top rail, the gate swings open on a hinge bone without hitting its posts or the ground, its leaf is 1-5 cm narrower than the opening, and the posts are set at least 5 cm into the ground or stand on footing stones. No rail passes out through the far face of a post.

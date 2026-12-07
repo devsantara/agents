@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: cottage-door-porch-steps
+expected_outcome: |
+  A faceted low poly cottage with walls of real thickness and a door sized for the 1.75 m figure that swings on a bone at its hinge edge without hitting the frame. Porch steps have equal risers and walkable treads, the roof overhangs and bears on the walls, the chimney clears the roof, the door and window are framed with lintels or frames, and the collision leaves the doorway passable. It stays within the building budget (500-3000 tris) with a base pivot on the door side. Delivered as .glb and .blend per asset with the six preview sheets plus closeup.png.

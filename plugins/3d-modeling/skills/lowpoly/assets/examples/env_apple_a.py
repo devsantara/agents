@@ -90,7 +90,7 @@ def build(a):
     # windfalls lying on their side, tufts, a mossy stone, a mushroom group
     for i, (x, y) in enumerate(((0.75, -0.55), (-0.6, -0.8), (0.95, 0.35))):
         a.fruit(f"windfall_{i}", at=(x, y, 0.08), size=0.21, color="red", leaf=None,
-                rot=(rng.uniform(80, 110), 0, rng.uniform(0, 360))).to("root")
+                rot=(rng.uniform(80, 110), 0, rng.uniform(0, 360))).to("root").drop(sink=0.01)
     for i, (x, y) in enumerate(((0.55, -0.35), (-0.45, -0.5), (0.2, 0.6), (-0.7, 0.3))):
         a.tuft(f"tuft_{i}", at=(x, y, 0.0), height=0.24, color="grass_dark").to("root")
     a.stone("stone", (0.36, 0.28, 0.22), at=(-0.85, 0.45, 0.0), rot=(0, 0, 25), moss="leaf_dark").to("root")

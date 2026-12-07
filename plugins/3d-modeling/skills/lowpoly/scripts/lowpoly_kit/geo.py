@@ -200,6 +200,48 @@ class Part:
                      embed=embed, end_color=end_color)
         return self
 
+    def drop(self, onto=None, sink=0.005, up=False):
+        """Move the part straight down until it rests on the ground (z = 0)
+        or on `onto` (a Part or a list of Parts), sunk `sink` into it. Use it
+        for anything that lies or stands on something: windfall fruit, a mug
+        on a table, a sack on a cart, a rock on a slope, a rotated log.
+        up=True moves it up instead, into the part above (a pine cone under
+        its branch, a lamp under a bracket). Returns the distance moved."""
+        self.bm.verts.ensure_lookup_table()
+        if onto is None and not up:
+            dz = -sink - min(v.co.z for v in self.bm.verts)
+            self.move(0, 0, dz)
+            return dz
+        from mathutils.bvhtree import BVHTree
+        targets = onto if isinstance(onto, (list, tuple)) else [onto]
+        if not targets or targets[0] is None:
+            raise ValueError(f"part '{self.name}': drop(up=True) needs onto=<the part above>")
+        trees = [BVHTree.FromBMesh(t.bm) for t in targets]
+        d = Vector((0, 0, 1 if up else -1))
+        best = None
+        for v in self.bm.verts:
+            for t in trees:
+                loc, nrm, _, dist = t.ray_cast(v.co - d * 1e-4, d, 50.0)
+                if loc is None:
+                    continue
+                if nrm.dot(d) > 0:      # leaving it: this vertex is already inside, so the part rests on it
+                    return 0.0
+                if best is None or dist < best:
+                    best = dist
+        if best is None:
+            raise ValueError(f"part '{self.name}': nothing of {[t.name for t in targets]} "
+                             f"{'above' if up else 'below'} it to rest on")
+        move = d * (best - 1e-4 + sink)
+        self.move(*move)
+        return move.z
+
+    def loose(self, reason):
+        """Say this part floats on purpose (smoke puff, spark, magic orb,
+        a bird in flight). Every other part must touch something that is
+        held: the build reports a floating part as an error."""
+        self.loose_reason = str(reason) or "floats on purpose"
+        return self
+
     def to(self, bone):
         """Bind this part rigidly (weight 1.0) to a bone."""
         self.bone = bone

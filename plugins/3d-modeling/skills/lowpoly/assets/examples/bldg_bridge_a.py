@@ -134,7 +134,7 @@ def build(a):
         y = sy * POST_Y
         for i, x in enumerate(XP):
             end = i in (0, len(XP) - 1)
-            bottom = deck(x) - PLANK_T - STR_H - 0.11
+            bottom = deck(x) - PLANK_T - STR_H - 0.09   # ends inside the crossbeam it bears on (never flush with it)
             if end:
                 top = deck(x) + RAIL_H + 0.24
                 w = 0.16

@@ -1,4 +1,4 @@
 schema_version: "1.1"
 name: lookout-tower-cross-braced
 expected_outcome: |
-  A faceted low poly wooden lookout tower: four legs with X cross-bracing between them, a platform with a railing, a ladder with rungs up one side, a pitched roof. Every brace, rail, rung and rafter meets what it joins with its end cut to the face and no visible gap. Delivered as .glb and .blend with preview and close-up sheets, building budget, base pivot, collision.
+  A faceted low poly wooden lookout tower: four legs with X cross-bracing between them, a platform with a railing, a ladder with rungs up one side, a pitched roof. Every brace, rail, rung and rafter meets what it joins with its end cut to the face and no visible gap. Delivered as .glb and .blend with preview and close-up sheets, building budget, base pivot, collision. The ladder is at least 0.35 m wide between its rails, its rungs are evenly spaced 25-36 cm apart, and its rails reach the platform. The platform beams bear on the leg tops or in notches, and the railing top is 0.9-1.15 m above the platform floor.

@@ -17,7 +17,10 @@ the asset's triangles and size, and a label on every panel:
   palette.png      3/4 view in color and in grayscale (value check) and the
                    swatches used, with area share
   closeup.png      top / middle / bottom bands (tiles: along their length)
-                   from the front-quarter and back-quarter: detail check
+                   from the front-quarter and back-quarter: detail check;
+                   last row: a low view from just above the floor (gaps
+                   under legs and feet) and the underside with the floor
+                   hidden (what holds what up)
   clip_<clip>.png  8 poses of each clip from the game camera
   clip_<clip>.mp4  the clip playing at real speed from the 3/4 game view,
                    looped twice (final passes)
@@ -421,7 +424,7 @@ def _ground_z(coll, lo, hi):
     root = bpy.data.objects.get(f"{name}_rig") or bpy.data.objects.get(name)
     pivot = root.get("lowpoly_pivot") if root else None
     z = coll.instance_offset.z
-    if pivot in ("base", "tile") and lo.z - 1e-4 <= z <= hi.z + 1e-4:
+    if pivot in ("base", "tile", "cell") and lo.z - 1e-4 <= z <= hi.z + 1e-4:
         return z
     return lo.z
 
@@ -718,10 +721,25 @@ def closeup_grid(coll, style, path, zoom=2.0):
                 cam.shift_y = wy / cam.ortho_scale
                 panels.append(_over(st.render(), bg))
                 labels.append(f"{name}  {side}")
+        # LOW row: from just above the floor (legs, wheels and posts that
+        # miss it, things that hover) and from below with the floor hidden
+        # (what holds what up: stringers, joists, bearings, the underside)
+        st.frame(lo, hi, 30, 12 if flat else 5, margin=1.05)
+        panels.append(_over(st.render(), bg))
+        labels.append("LOW  FRONT 3/4")
+        if st.ground is not None:
+            st.ground.hide_render = True
+        try:
+            st.frame(lo, hi, 210, -35, margin=1.05)
+            panels.append(_over(st.render(), bg))
+            labels.append("UNDERSIDE  FLOOR HIDDEN")
+        finally:
+            if st.ground is not None:
+                st.ground.hide_render = False
     finally:
         st.close()
-    # columns: front-quarter, back-quarter; rows: the three crops
-    order = [0, 3, 1, 4, 2, 5]
+    # columns: front-quarter, back-quarter; rows: the three crops, then low and under
+    order = [0, 3, 1, 4, 2, 5, 6, 7]
     return _save([panels[k] for k in order], 2, path, [labels[k] for k in order],
                  _title(coll, f"CLOSE-UP {zoom:g}X"))
 

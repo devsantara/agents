@@ -225,7 +225,7 @@ def _shells(bm):
         yield shell
 
 
-def pivot_checks(ob, pivot, root):
+def pivot_checks(ob, pivot, root, grid=2.0):
     errors, warnings, stats = [], [], {}
     co = [v.co for v in ob.data.vertices]
     lo = Vector((min(c.x for c in co), min(c.y for c in co), min(c.z for c in co)))
@@ -243,6 +243,18 @@ def pivot_checks(ob, pivot, root):
             errors.append(f"pivot 'tile': the top of the tile border is at z={top:.3f}; walking height must be z=0")
         if lo.z < -max(1.0, h):
             errors.append(f"pivot 'tile': geometry reaches z={lo.z:.2f}, deeper than a tile should")
+    if pivot == "cell":
+        # kit pieces: the origin is the center of the grid cell the piece
+        # belongs to, at floor level; walls lie on the cell's edges
+        if not (-0.2 <= lo.z <= 0.02):
+            errors.append(f"pivot 'cell': lowest point is z={lo.z:.3f}; the floor level of the cell is z=0 "
+                          "(walls may sink up to 0.2 m)")
+        reach = grid / 2 + 0.45
+        out = max(abs(lo.x), abs(hi.x), abs(lo.y), abs(hi.y))
+        if out > reach:
+            errors.append(f"pivot 'cell': geometry reaches {out:.2f} m from the origin; a kit piece stays in its "
+                          f"{grid:g} m cell (walls centered on its edges, up to {reach:.2f} m out): put the origin "
+                          "at the center of the cell the piece belongs to")
     if pivot == "base":
         if not (-0.2 <= lo.z <= 0.02):
             errors.append(f"pivot '{pivot}': lowest point is z={lo.z:.3f}; the origin must sit on the ground (base at z=0, roots may sink up to 0.2 m)")
@@ -440,7 +452,7 @@ def validate(asset_name, style, export=True, export_path=None):
 
     merge(mesh_checks(ob, style, coll.get("lowpoly_category")))
     pivot = root.get("lowpoly_pivot", "base")
-    merge(pivot_checks(ob, pivot, root))
+    merge(pivot_checks(ob, pivot, root, float(style.get("grid", 2.0)) if hasattr(style, "get") else 2.0))
     budget_class = root.get("lowpoly_budget")
     if budget_class:
         lo, hi = style.budget(budget_class)

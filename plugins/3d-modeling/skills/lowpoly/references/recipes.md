@@ -10,10 +10,12 @@ object.
 
 Contents: Every asset · Detail ladder per class · Trees (deciduous/oak, conifer/pine, Christmas tree,
 palm, dead tree) · Bushes, grass, flowers · Rocks · Ground tiles (square, hex,
-slope, path, water edge, cliff) · Water · Buildings (hero building, modular
-kit) · Fences, bridges, signs · Joinery · Containers and furniture · Tools and weapons ·
-Pickups · Accessories (hats, helmets, backpacks) · Characters · Animals and
-creatures · Vehicles · Kits and variants
+slope, path, water edge, cliff) · Water · Function and fit (sizes the player
+needs, what rests on what, what moves on what) · Buildings (hero building, cottage with door and
+steps, log cabin, modular kit) · Fences, bridges, signs (hanging signs) · Joinery · Containers and
+furniture (barrels, crates, tables and chairs, cupboards) · Wells and carts · Tools and weapons ·
+Pickups · Accessories (hats, helmets, backpacks) · Characters · Animals and creatures · Vehicles ·
+Kits and variants
 
 ## Every asset
 
@@ -255,6 +257,63 @@ sheets (`water_dark`/`ice`) rather than a shader if the paper look matters. Anim
 the cut-outs (bob 2-4 cm, drift) in a loop. Large water bodies usually belong to
 the engine (shader); say so.
 
+## Function and fit
+
+A player walks up to these things, sits at them, walks through them, climbs
+them and watches them move. Get the sizes from the table (the humanoid
+contract is 1.6 m; the scale figure 1.75 m), declare the ones that matter with
+`a.dim(label, part_or_value, lo, hi)` so the build checks them, and read
+`stats.dims` in the result.
+
+| Thing | Size (game-readable, about 10% chunkier than life is fine) |
+|---|---|
+| Chair / bench seat | 0.42-0.48 m high, 0.40-0.48 m deep; seat to table top 0.25-0.33 m |
+| Table top | 0.72-0.78 m; apron bottom at least 0.6 m (knees); legs inset 5-10 cm from the edge |
+| Counter / cupboard top | 0.88-0.92 m; plinth 8-12 cm, set back 5 cm (toe kick) |
+| Door opening (clear) | 2.0-2.2 m x 0.9-1.0 m for the 1.75 m figure (game doors run 10-25% bigger: up to 2.5 x 1.3) |
+| Window sill / head | sill 0.8-1.0 m, head level with the door head |
+| Step riser / tread | riser 0.15-0.19 m, all equal (`a.stairs`); tread 0.28-0.32 m |
+| Rail / parapet | 0.9-1.1 m above the walking surface (deck, platform, step nose) |
+| Ladder | rung pitch 0.25-0.33 m, clear width 0.35-0.5 m, rails reach 0.9 m above the platform or meet its edge (`a.ladder`) |
+| Wall thickness | timber 0.15-0.2 m, stone 0.3-0.6 m (show it in the door and window reveals) |
+| Eave overhang | 0.3-0.6 m past the wall face (cottages); chimney top (cap or crown) 0.6 m above the highest roof within 3 m of it, usually the ridge cap |
+| Well wall | 0.7-0.9 m high, 0.25-0.35 m thick |
+| Cart wheel | 0.8-1.2 m diameter for a hand cart; the bed clears the wheels by 3-5 cm |
+| Hanging sign | board bottom at least 2.2 m above the ground; arm 0.8-1.2 m |
+| Barrel / crate | barrel 0.7-1.0 m tall, bulge 10-15% wider than the heads; crate 0.5-1.0 m a side |
+
+What rests on what (the build reports `floating` and `hovering` parts as errors):
+- Every part touches what holds it, within 1 cm, overlapping a few mm where it
+  bears. Use `part.drop()` to set loose objects on the ground,
+  `part.drop(onto=top)` for things on furniture, `part.drop(onto=arm, up=True)` for things hung
+  under something, `a.beam(..., ends=...)` / `part.meet` for members.
+- Every leg, post, wheel and foot reaches the floor: model legs from the
+  floor up (`ends=((0, 0, 1), None)`), never down from a top at a guessed length.
+- A top (table, counter, bench) bears on its aprons or legs: its underside
+  touches them; nothing pokes through it.
+- Things that only touch at a point (a chain, a hook, a rope end) overlap by
+  their own thickness: rope wraps the drum, its end goes through the handle.
+
+What moves on what (the motion check reports `collision`, `detaches`,
+`sinks`, `wobble`, `bob`):
+- **Hinged leaves** (doors, gates, shutters, lids, cupboard doors):
+  `a.hinge("door", leaf_parts, edge="-x", axis="z", third="low")` puts the bone
+  on the hinge line; `third` is the face the leaf opens toward. Leave 1-2 cm
+  between the leaf and the frame on the hinge side, and swing it 80-110 degrees
+  toward the side with no stop or jamb in the way. Reveals (gaps around a
+  closed leaf) 0.5-1.5 cm, even all around.
+- **Drawers** slide on a bone: `loc` along -Y by 50-80% of the drawer depth.
+  The drawer box is a hollow (5 pieces) inside a hollow carcass (panels, not
+  a solid box), with 0.5-1 cm play on each side.
+- **Wheels** (`a.wheel`): the bone head at `.center`, its axis along `.axis`,
+  `rot` about the axle at constant speed (`interp="LINEAR"`). An axle that runs
+  through both hubs and ends past them. Coaxial wheels share one axle line.
+- **Hanging things** (signs, lanterns, buckets): the bone head on the line
+  through the hooks (top), the chains bound to the same bone (they swing with
+  it), swing 5-12 degrees in a `wind_loop`. The swinging part must clear the
+  post at the extreme of the swing.
+- **Walks** stay planted: `a.cycle("walk", ..., ground="hips")`.
+
 ## Buildings
 
 **Hero building** (`building`, 500-3000 tris, pivot base at the door side center)
@@ -276,21 +335,87 @@ the engine (shader); say so.
 - Micro-animation: door open/close, flag wind_loop, smoke puffs (sheets scaling up and
   fading by scale), windmill spin.
 
+**Cottage with a door, steps and a chimney** (`building`): walls as four
+boxes 0.2 m thick (not one solid box: the door and window reveals must show
+the thickness), the door opening cut by building the front wall in pieces
+around it (left, right, above), a frame or lintel 0.1-0.2 m past each side of
+every opening. The door leaf sits in the opening 1 cm from the frame, on a
+bone at its hinge edge (`a.hinge`), opening inward or outward with nothing in
+its sweep. Porch: a deck box at threshold height, then `a.stairs(top=front
+edge of the deck)` down to the ground. Roof: two `a.prism` slopes or a gable
+prism overhanging 0.3-0.6 m, resting on the wall tops (its underside touches
+them). Chimney: a stack from the ground or the wall, running up past the roof
+surface with no gap where it passes; its cap stands 0.6 m above the highest
+roof within 3 m, which near the ridge means the ridge cap, not just the slope
+it passes through (measure that in an `a.dim`). Collision: walls as
+separate boxes around the door, so the doorway stays open.
+
+**Log cabin**: `a.log_walls("logs", width, depth, height, log=0.24-0.3,
+openings=[("front", -0.5, 0.5, 0.0, 2.1), ("left", -0.4, 0.4, 0.9, 1.6)])`
+does the corners (courses alternate half a log, ends run past the corner,
+each log rests on the one below) and cuts the logs at openings against jamb
+boards; `g.openings` gives the clear openings (pass them to `a.dim`). Gable
+ends: shorter logs stepping in, or a board gable; purlins `a.beam` from
+gable to gable resting on the top logs; roof boards on the purlins.
+
 **Modular kit** (`building_module`, 50-500 tris each): wall, wall with door, wall with
-window, inner corner, outer corner, floor, roof pieces, all multiples of the grid,
-pivot on a consistent corner or bottom edge center, shared trim colors. Build the
-minimum set first and assemble a test house in the set sheet.
+window, outer corner, inner corner, floor, roof pieces. A kit piece repeats hundreds
+of times in a level, so its budget is a hard limit: make the piece fit it (bigger,
+fewer stones; no chamfer on repeated small parts; detail on 2-4 accents), never
+add or widen a budget class.
+- **One pivot rule for every piece**: each piece belongs to one grid cell (2 m)
+  and its origin is that cell's center at floor level: `pivot="cell"` for walls,
+  doorways and corners, and the floor tile's `tile` pivot is the same point. A wall
+  lies on the cell's -Y edge (its center line from (-1, -1) to (1, -1)), a corner
+  closes the cell's (-1, -1) corner with walls on its -Y and -X edges, a floor
+  fills the cell. Every piece then snaps to cell centers and turns in 90 degree
+  steps; a level designer never has to know which piece uses which anchor. Never
+  mix edge-midpoint, vertex and cell-center pivots in one kit.
+- **Grid**: every length a whole number of cells; one wall height for all pieces.
+- **Stone walls**: `a.masonry_wall((-1, -1, 0), (1, -1, 0), height, depth,
+  course=0.4-0.45, stone=0.8-1.0, sink=0.04, openings=[(u0, u1, z_top)],
+  lintel=0.3)`: running bond, ends flush on the grid line, lintels seated in the
+  wall, about 130-200 tris for a 2 x 3 m wall. Sunk 3-5 cm below the floor top
+  so no wall bottom lies flush on the floor.
+- **Outer corner**: two masonry walls from the cell corner, bonded:
+  `a.masonry_wall("wall_s", (-1, -1, 0), (1, -1, 0), ..., bond=("even", None))` and
+  `a.masonry_wall("wall_w", (-1, -1, 0), (-1, 1, 0), ..., bond=("odd", None))`:
+  alternate courses run through the corner block, so it is filled, interlocked
+  and free of flush overlaps. A plain (non-stone) wall: one box runs half the
+  wall thickness past the corner point, the other stops at its inner face.
+- **Floor**: a slab exactly one cell, its border top at z = 0 (raised flags
+  inside the border are fine).
+- **Assemble** a test room with `LAYOUTS` in the same build script (api.md
+  "Kit layouts"), every piece at a cell center (odd meters on a 2 m grid) and
+  turned 0/90/180/270: the corners, a straight run, the doorway, the floor under
+  them. Every `seam crack` is an error, `seam flicker` a warning; look at
+  `lowpoly/sets/<layout>.png`.
 
 ## Fences, bridges, signs
 
+(`bldg`: a fence segment is `building_module`, 50-500 tris; a gate with its posts,
+hinges and latch is `medium_prop`, 100-800; a footbridge or a hanging sign on its
+post is `building`, 500-3000.)
 Fence segment = grid length, posts as 5-6 sided cylinders or chamfered boxes, rails
 as `a.beam` members butted into the posts (`ends=(post_a, post_b)`) with a slight
 lean, ends where the next segment's post sits. Bridge planks: uneven boxes; a plank
 that reaches a post is cut to fit against it (`plank.meet(post)`). Railing braces
 and truss diagonals go post to post into the corner under the rail (see Joinery).
 Gates: a Z brace (`a.beam` from the bottom rail at the hinge side up to the top
-rail at the latch side, both ends into the rail and stile corner). Signs: board box
-+ post, text is not modeled (decal in engine). Worked example:
+rail at the latch side, both ends into the rail and stile corner); the gate
+leaf on a hinge bone (`a.hinge(..., edge="-x", axis="z")`) with a 1-3 cm gap
+to the latch post and the hinge post. Signs: board box + post, text is not
+modeled (decal in engine).
+
+**Hanging sign**: post from the ground, an arm `a.beam` butted into the post
+(or lapped on it) with a knee brace double-cut into the corner, two eye
+hooks (small `a.links` of one link, or rings) on the arm's underside, two
+`a.links` chains from the hooks down to eye hooks on the board's top edge
+(the chains' ends pass through the eyes), and the board with a painted or
+chunky built icon. Bones: `root`, and `board` with its head on the line
+through the arm hooks; bind the chains and board to `board`. `wind_loop`:
+`rot` about the arm's axis, 6-10 degrees, integer frequency, with a smaller
+second harmonic; check the board clears the post at full swing. Worked example:
 `assets/examples/bldg_bridge_a.py` (arched footbridge: posts, arched rail, braces
 butted into the post faces and double-cut under the rail, planks cut to the end posts).
 
@@ -342,10 +467,57 @@ Rules of thumb:
 
 ## Containers and furniture
 
-(`small_prop`/`medium_prop`, pivot bottom center; lids at the hinge) Crates =
-chamfered boxes with plank color bands; barrels = `lathe` 8 sides with bulge and two
-iron bands; chests = `assets/examples/prop_chest_a.py`. Furniture: boxes with
-tapered legs (legs thicker than life). Make 2-3 variants; never every crate identical.
+(`small_prop`/`medium_prop`, pivot bottom center; lids at the hinge) Chests =
+`assets/examples/prop_chest_a.py`. Make 2-3 variants; never every crate identical.
+
+- **Barrel**: one `a.lathe` of 8-10 sides whose profile bulges (heads 85-90%
+  of the belly), with the head recessed 2-3 cm below the stave tops (profile:
+  ... -> stave top -> step in -> head -> center); hoops as `a.ridge` around
+  the body (they hug the bulge at their height) or as short lathe bands whose
+  radius is the profile's at that height plus 5 mm; stave lines as faint
+  vertical color bands or `a.ridge`. Variants: size, open/lidless, a missing
+  hoop, a tilted lid, color.
+- **Crate**: a frame (corner posts or edge battens) and boards that span
+  between frame members and touch at least two of them; boards 1-2 cm proud of
+  the frame or flush inside it, never coplanar with it (flicker). Variants:
+  board count, a diagonal brace, an open top, a broken board, size.
+- **Table and chairs**: legs from the floor up (`a.beam((x, y, 0), (x, y,
+  top_z), ends=((0, 0, 1), top))`), aprons between the legs under the top,
+  stretchers low between the legs; the top resting on the aprons. Chair: legs,
+  seat, back posts continuing from the back legs, a back rail or slats. Check
+  the chair tucks in: the table's apron bottom above the chair seat, the
+  chair's back under the top edge (a second asset placed under the table in a
+  `LAYOUTS` entry shows it). `a.dim` the top height, seat height and their
+  difference.
+- **Cupboard**: carcass from panels (sides, bottom, top, back, a face frame),
+  standing on a plinth; doors as boards inside the face-frame openings with
+  even 0.5-1 cm reveals, each on a hinge bone at its outer edge (`a.hinge`);
+  handles as small built knobs or bars; the drawer a 5-piece box behind its
+  front, inside the carcass with 0.5-1 cm play, sliding out on a bone (`loc`
+  -Y, 50-80% of its depth) in its own clip. Clips: `open` (both doors 95-105
+  degrees, outward, not into each other) and `drawer_open`.
+
+## Wells and carts
+
+**Well**: `a.masonry_ring(center, radius 0.6-0.8, height 0.7-0.9)` (staggered
+wedge stones), a cap ring of boards or flat stones on top, two posts standing
+on the wall top (or from the ground, outside the wall) carrying a small gable
+roof that rests on them. The windlass: an axle `a.beam(..., sides=8)` that
+passes through both posts, a drum (`a.cylinder` around the axle between the
+posts), a crank (an arm and a handle) on one axle end outside a post. Rope: a
+few turns wound on the drum (short `a.tube`s around it), then a `tube` hanging
+straight down into the opening to the bucket's handle (the end passes through
+it). Bucket: tapered `lathe` with an iron band and a bent handle `tube`, hanging
+inside the opening clear of the wall, its top below the wall top. If the
+windlass turns, its bone head is on the axle line.
+
+**Hand cart**: bed (a frame of beams and floor boards), two handles running
+forward from the bed, an axle across under the bed, two `a.wheel`s on the axle
+ends with `center.z = radius - 0.005`, the axle through both hubs. A leg or prop
+under the handles' front end so the cart stands level. Bones: `root`, `wheel_l`,
+`wheel_r` (heads at the wheel centers, along the axle); `spin_loop` with
+`interp="LINEAR"`: `rot` 360 degrees about the axle per loop, both wheels the
+same way. Keep 3-5 cm between the wheels and the bed.
 
 ## Tools and weapons
 
@@ -364,7 +536,10 @@ tapered legs (legs thicker than life). Make 2-3 variants; never every crate iden
 - Axe, hammer, shovel, sword, bow, staff: same rules. Blades are never paper-thin edge-on.
 - The holding hand is `a.hand(..., pose="fist")` with the socket inside the fist, so
   the handle visibly passes through it; carried on the shoulder reads strongly for
-  heavy tools (pickaxe, shovel, axe).
+  heavy tools (pickaxe, shovel, axe). Pose that arm out from the body: the elbow
+  beside the ribs (not in the belly), the forearm angled out so it clears the torso
+  by 1-2 cm, and the fist in front of the shoulder, clear of a beard or hair that
+  hangs there (widen the elbow or shorten the beard). Check `pressed in at rest`.
 - Held items get no animation of their own; the character's clip moves them.
   Dropped/world versions are pickups (below).
 
@@ -393,9 +568,22 @@ style's humanoid contract, so one hat fits every standard character.
   `a.ridge`, or are a painted lathe band (`paint_where` on the band faces), which
   follows the shape by construction. Check `closeup.png` from both quarters.
 - **Helmets**: same contract; leave the face open.
-- **Backpacks / quivers**: socket `back` on the spine bone; pivot where it touches the back.
+- **Backpacks / quivers**: socket `back` on the spine or chest bone (never the
+  hips: it would not follow the torso); pivot where it touches the back. The
+  pack's front face 0.5-1.5 cm off the back, straps as `a.strap` over the
+  shoulders and under the arms with `out` pointing away from the body, 0.5-1.5
+  cm off the surface they follow. Budget `accessory` (20-400) like any worn
+  item: sack 12-40 tris (box, no chamfer), flap 12-20, a 6-sided bedroll
+  24-36 with 2 ties, 2 pouches about 24 each, 2 straps of 4-6 segments 60-100,
+  buckles as 4-sided studs: about 300-380. Drop a pouch or the mug before
+  reaching for a bigger class.
 - Fit check: equip it on the reference character in the same build script
-  (`a.equip`) and look at the preview sheet from every side: nothing pokes through.
+  (`a.equip`) and give that character a walk. The build reports `fit` errors
+  when the body pokes out through a worn item that covers it (a head through a
+  hat: widen the opening) and warnings when an item sits more than 1.5 cm deep
+  in the body, `collision` errors when a moving limb passes into it, and the
+  `fit` list in report.json with every contact's depth. Look at the preview
+  and closeup sheets from every side as well.
 
 ## Characters (NPC / player)
 
@@ -466,7 +654,9 @@ style's humanoid contract, so one hat fits every standard character.
   underside, sharp ear/tail points.
 - **Legs**: 4-6 sided tubes, a block for paws/hooves; joints get blobs.
 - **Rig and clips**: animation.md (quadruped, bird, fish, snake). Ears and tails carry
-  the character: give them their own bones and overlap.
+  the character: give them their own bones and overlap. Legs of 2-3 bones each
+  (upper, lower, paw), all carried by the pelvis bone, so `ground="pelvis"` can
+  keep the paws on the floor in walks and trots.
 - **Fantasy creatures**: two real animals combined (dragon = lizard body + bat wings +
   horse neck). The dangerous part (jaw, claw, tail) is the largest, most contrasting
   shape. Size relative to the player is a design decision: show the scale figure.
@@ -475,9 +665,10 @@ style's humanoid contract, so one hat fits every standard character.
 
 ## Vehicles
 
-(`vehicle`, 500-4000 tris) Body from the side profile (`a.prism`), wheels as separate
-8-12 sided cylinders on their own bones with heads on the axle (spin_loop with
-`interp="LINEAR"`), doors on hinge bones. Pivot bottom center.
+(`vehicle`, 500-4000 tris) Body from the side profile (`a.prism`), wheels from
+`a.wheel` (or 12-16 sided cylinders) on their own bones with heads on the axle
+(spin_loop with `interp="LINEAR"`), doors on hinge bones (`a.hinge`). Pivot bottom
+center. See "Wells and carts" for a cart.
 
 ## Kits and variants
 

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: hanging-tavern-sign
+expected_outcome: |
+  A faceted low poly signpost standing on the ground, with a knee-braced arm fastened to the post and a board hanging from two short chains of interlocking links on eye hooks; the board carries a painted icon or a chunky built one, and no modeled text. Nothing floats. A seamless `wind_loop` swings the board about its hooks without touching the post, and the chains read at the game camera. Delivered as .glb and .blend per asset with the six preview sheets plus closeup.png.

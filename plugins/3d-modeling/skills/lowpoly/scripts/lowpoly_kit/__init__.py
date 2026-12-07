@@ -13,12 +13,13 @@ Typical call (through the Blender MCP execute tool):
 
 import datetime
 import importlib.util
+import json
 import os
 import traceback
 
 import bpy
 
-from . import anim, check, preview
+from . import anim, check, layout, preview
 from . import export as exporter
 from .anim import cwave, ease, lerp, loop_noise, pulse, wave
 from .asset import Asset, BuildError
@@ -134,6 +135,7 @@ def run_build(path, only=None, previews=True, clips=True, export=True, validate_
             entry.update(rep)
             entry["warnings"] = list(a.joint_warnings) + entry.get("warnings", [])
             entry.setdefault("stats", {})["open_joints"] = a.joint_gaps
+            _merge_relations(a, entry)
             files = {}
             if export:
                 if glb and os.path.exists(glb) and "error" not in rep.get("export", {}):
@@ -167,7 +169,17 @@ def run_build(path, only=None, previews=True, clips=True, export=True, validate_
                         except Exception as e:
                             files["videos"][c["clip"]] = f"ERROR {type(e).__name__}: {e}"
                             entry.setdefault("warnings", []).append(f"clip video '{c['clip']}' failed: {e}")
+            report = _write_report(a, entry, adir)
+            if report:
+                files["report"] = report
             entry["files"] = files
+        for lname, pieces in getattr(mod, "LAYOUTS", []):
+            lay = out.setdefault("layouts", {})
+            missing = [pc[0] for pc in pieces if pc[0] not in built and bpy.data.objects.get(pc[0]) is None]
+            if missing:
+                lay[lname] = {"errors": [f"layout '{lname}': assets not built: {sorted(set(missing))}"]}
+                continue
+            lay[lname] = _assemble(lname, pieces, style, paths, render=bool(previews))
         if previews and len(built) > 1:
             try:
                 stem = os.path.splitext(os.path.basename(path))[0]
@@ -182,9 +194,93 @@ def run_build(path, only=None, previews=True, clips=True, export=True, validate_
     if save and bpy.data.filepath:
         bpy.ops.wm.save_mainfile()
         out["saved"] = bpy.data.filepath
-    out["ok"] = not out.get("error") and all(not e.get("build_error") and not e.get("errors") for e in out["assets"])
+    out["ok"] = (not out.get("error") and all(not e.get("build_error") and not e.get("errors") for e in out["assets"])
+                 and all(not v.get("errors") for v in out.get("layouts", {}).values()))
     out["finished"] = datetime.datetime.now().isoformat(timespec="seconds")
     return out
+
+
+def _assemble(name, pieces, style, paths, render=True):
+    pieces = [(a, tuple(at), float(rz)) for a, at, rz in pieces]
+    try:
+        res = layout.check(pieces)
+    except Exception as e:
+        return {"errors": [f"layout '{name}': {type(e).__name__}: {e}"]}
+    if render:
+        try:
+            res["sheet"] = layout.render(name, pieces, style, os.path.join(paths["sets"], f"{name}.png"))
+        except Exception as e:
+            res["sheet_error"] = f"{type(e).__name__}: {e}"
+    return res
+
+
+def assemble(name, pieces, project_dir, render=True):
+    """Put built kit pieces together, check every seam and render
+    lowpoly/sets/<name>.png. pieces: [(asset, (x, y, z), rot_z_deg), ...].
+    Same as a LAYOUTS entry in a build script."""
+    lowpoly_dir = os.path.join(os.path.abspath(project_dir), "lowpoly")
+    paths = ensure_project(lowpoly_dir)
+    return _assemble(name, pieces, Style(paths["style"]), paths, render)
+
+
+def _merge_relations(a, entry):
+    """Fold the relation checks (relations.py) into the build result: their
+    errors fail the build like any validation error."""
+    errs = entry.setdefault("errors", [])
+    warns = entry.setdefault("warnings", [])
+    stats = entry.setdefault("stats", {})
+    r = a.relations
+    if r is not None:
+        errs += r["errors"]
+        warns += r["warnings"]
+        stats["relations"] = r["summary"]
+        if r["dims"]:
+            stats["dims"] = r["dims"]
+    f = a.fit
+    if f is not None:
+        errs += f["errors"]
+        warns += f["warnings"]
+    m = a.motion
+    if m is not None:
+        errs += m["errors"]
+        warns += m["warnings"]
+        stats["motion"] = {c["clip"]: {"collisions": len(c["collisions"]), "detached": len(c["detached"]),
+                                       "drift_m": c["drift_m"],
+                                       "ground": [{k: f[k] for k in ("part", "min_z", "planted_share", "lift_m",
+                                                                     "forward_peak_phase")}
+                                                  for f in c["ground_contacts"][:8]]}
+                           for c in m["clips"]}
+
+
+def _write_report(a, entry, adir):
+    """lowpoly/assets/<asset>/report.json: every part with its bounds, bone
+    and what it touches; floating and hovering parts; dims; and per clip the
+    collisions, detached parts, ground contacts and moving bones (pivot,
+    axis, angle). Read it to check relations the sheets cannot show."""
+    if a.relations is None:
+        return None
+    rep = {"asset": a.name, "pivot": a.pivot, "category": a.category, "ok": not entry.get("errors"),
+           "errors": entry.get("errors", []), "warnings": entry.get("warnings", []),
+           "dims": a.relations["dims"], "floating": a.relations["floating"],
+           "hovering": a.relations["hovering"], "parts": a.relations["parts"],
+           "bones": [{"name": b["name"], "parent": b["parent"], "head": [round(c, 4) for c in b["head"]],
+                      "tail": [round(c, 4) for c in b["tail"]]} for b in a.bones],
+           "sockets": [{"name": s["name"], "bone": s["bone"], "at": [round(c, 4) for c in s["at"]]}
+                       for s in a.sockets],
+           "equips": a.equips}
+    if a.motion is not None:
+        rep["clips"] = a.motion["clips"]
+    if a.fit is not None:
+        rep["fit"] = a.fit["fit"]
+    try:
+        os.makedirs(adir, exist_ok=True)
+        fp = os.path.join(adir, "report.json")
+        with open(fp, "w") as f:
+            json.dump(rep, f, indent=1, default=str)
+        return fp
+    except Exception as e:
+        entry.setdefault("warnings", []).append(f"report.json not written: {e}")
+        return None
 
 
 def validate(asset_name, project_dir, export=True):

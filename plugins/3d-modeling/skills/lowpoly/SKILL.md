@@ -192,6 +192,30 @@ the part it joins: each also a warning naming the member and the gap), per
 clip `loop_seam_error` (must be 0) and `motion_range_m` (compare with
 animation.md's table), and `export.animations` (the clip names the engine will see).
 
+The build also checks how the parts relate (`stats.relations`, `stats.dims`,
+`stats.motion`, all detailed in `lowpoly/assets/<asset>/report.json`). These
+are the mistakes players notice first and the sheets hide; every one is an
+error to fix, not to explain:
+- **floating**: a part that touches nothing connected to the ground (or to
+  the main part, for tools and hats): a lantern a few cm under its arm, a
+  stone above the wall. `part.loose("why")` only for things that really
+  float (smoke, a spark, a magic orb).
+- **hovering**: a leg, wheel, post or foot that stops just above the floor.
+- **dim**: a dimension you declared with `a.dim` is out of its range.
+- per clip: **collision** (a moving part passes into another: a door through
+  its frame, an arm through the body), **detaches** (a part loses everything
+  holding it while it moves), **sinks** (a foot, paw or wheel goes into the
+  ground), **wobble** / **bob** (a wheel off its axle, or too few sides).
+- **fit**: a body part pokes out through an equipped item that covers it (a
+  head through the side of a hat).
+Warnings: **poke-through** (a member end sticking a little out of the far
+face), **z-fighting** (flush faces in two colors flicker), **unrooted**
+branches, **tile edge** dressing, **pivot** (a door or lid turning about
+its middle). `report.json` also lists every part's bounds and what it
+touches, and per clip each moving bone's pivot, axis and angle, and each
+foot's plant share and phase: read it to answer questions the sheets cannot
+(does the door swing on its hinge, which feet move together).
+
 ### 5. Look at it, next to the references
 
 Open the images with Read. Every sheet has a title bar (triangles, size) and
@@ -206,7 +230,7 @@ asset faces; RIGHT from +X):
 | `game_camera.png` | perspective game camera from front, back, left, right, top-down, 3/4, at true screen pixel size | does it read at the size the player sees it |
 | `scale.png` | front and side with a 1.75 m figure and meter lines, top on the 1 m grid and grid cells, 3/4 with the figure | real scale, footprint on the grid, walk-under clearance |
 | `palette.png` | 3/4 in color and grayscale, swatches with area share | one dominant, one secondary, few accents; values separate the forms |
-| `closeup.png` | 2x crops of the 3/4 view, front- and back-quarter: top, middle, bottom | every trim follows its surface, no dark mark that reads as a hole, no seam, nothing floating or buried, details rich and clean |
+| `closeup.png` | 2x crops of the 3/4 view, front- and back-quarter: top, middle, bottom; last row: LOW (from just above the floor) and UNDERSIDE (floor hidden) | every trim follows its surface, no dark mark that reads as a hole, no seam, nothing floating or buried, details rich and clean; every foot, leg and wheel on the floor; what holds what up |
 | `clip_<clip>.png` | 8 poses of each clip from the game camera | motion reads, amplitude, no popping |
 | `clip_<clip>.mp4` | the clip at real speed from the 3/4 game view, looped twice (final runs) | timing, smoothness, the loop seam (watch it yourself only if a tool can play it; the user will) |
 
@@ -224,6 +248,7 @@ Then ask the senior artist's questions from the guide's "Design taste" section:
 8. Does it serve the game: is its purpose and interactivity readable?
 9. Is it attractive: warm, harmonious colors with a dark-to-light value gradient, no large bare surfaces at the game camera?
 10. Up close (`closeup.png`): does every rib, band and patch follow its surface, is any dark mark or blob reading as a hole or a leak, is any piece floating or sunk, does every brace, rail and rung meet what it joins with no daylight at the joint, and is every small detail a real little model?
+11. Does it work like the real thing: is it the size the player needs (seat, counter and rail heights, door opening, step risers, rung pitch: declare them with `a.dim`), does everything rest on what holds it, does every door, lid and wheel turn on its hinge or axle without passing through anything, and do feet stay planted?
 
 Do at least one improvement pass: first builds nearly always have a proportion,
 readability or motion-amplitude problem that only shows in the renders. Stop
@@ -232,7 +257,11 @@ still improve.
 
 For a set (several assets, or a new asset joining existing ones), look at the
 `set_sheet` or call `lp.preview_set([...], project_dir)`: everything should look
-like one game.
+like one game. For a modular kit (walls, floors, fences, tiles), also add
+`LAYOUTS` to the build script: the pieces put together on the grid (a
+straight run, a corner, a doorway). The run checks every seam (a crack is an
+error, flush overlapping faces a warning) and renders
+`lowpoly/sets/<layout>.png`; look at it like a level designer would.
 
 ### 6. Detail pass
 
@@ -293,6 +322,20 @@ Four rules the user's reviews made explicit:
   (a list = into a corner) and fix other straight parts with
   `part.meet(target)`; aim the ends at the faces, the kit fits them.
   Every `open joint` warning is a joint to close (recipes.md "Joinery").
+- **Everything rests on something, and works.** Each part touches what
+  holds it: a mug sits on the table (`part.drop(onto=top)`), windfall fruit
+  lies on the ground (`part.drop()`), a cone hangs from its branch
+  (`part.drop(onto=tier, up=True)`), a sign hangs on chain links that pass
+  through each other (`a.links`). Moving parts turn where the real thing
+  turns: a door, lid or gate on its hinge edge (`a.hinge`), a wheel on its
+  axle with enough rim sides to roll without bobbing (`a.wheel`), with room
+  to move through their whole clip. Walks keep the planted foot on the
+  floor (`a.cycle(..., ground="hips")`). Stairs, ladders and stone walls
+  have their own builders that get the counts, pitch and bond right
+  (`a.stairs`, `a.ladder`, `a.masonry_wall`, `a.masonry_ring`), and so do
+  log walls with crossed corners (`a.log_walls`). Declare
+  the dimensions that make it usable with `a.dim` (recipes.md "Function
+  and fit" has the ranges).
 
 Shade for depth: undersides, insides and crevices one value darker
 (`leaf_dark`, `bark_dark`), sunlit tops lighter; it separates overlapping
@@ -308,7 +351,12 @@ into the ground (`a.trunk`), a crown's underside is rounded and lumpy
 Hero and feature assets (player, named NPC, a feature tree, a dressed tile)
 land at 50-90% of their class budget: a character at 1,500-3,000 triangles,
 a tree at 1,500-3,200, a dressed tile at 900-1,400. Offer a lighter variant
-when many instances are likely. Re-run and compare the sheets with the
+when many instances are likely. The budget classes in `style.json` are the
+project's agreement with its engine: fit the asset to the class its
+category names in the recipes (every worn `acc` item, even a big backpack,
+is `accessory`) with fewer, bigger pieces and no chamfer on small repeated
+parts; never move it to a roomier class, add a class or widen one to make
+it pass unless the user asks. Re-run and compare the sheets with the
 previous ones.
 
 ### 7. Final run and deliverables
@@ -397,6 +445,8 @@ Written by every run (`export=True`, the default) into `lowpoly/assets/<asset>/`
   Unreal import glb through their glTF importers.
 - `<asset>.blend`: the source. Only this asset, at the origin, palette image
   packed, primary clip active and the timeline set to it, NLA tracks kept.
+- `report.json`: parts, contacts, dimensions, and per clip collisions,
+  ground contacts and moving bones (step 4).
 - `previews/`: the six sheets, `closeup.png`, and for every clip
   `clip_<clip>.png` (filmstrip) and `clip_<clip>.mp4` (the clip playing at
   real speed, looped twice, from the 3/4 game view; Blender encodes it, no
@@ -411,8 +461,11 @@ user can delete them in the `.blend` and re-export.
 
 - `references/api.md`: every kit function and the result format.
 - `references/recipes.md`: construction recipes per asset class (trees, tiles,
-  rocks, buildings, fences and bridges, props, tools, pickups, accessories,
-  characters, creatures) and joinery (butt, corner, lap and plain cuts).
+  rocks, buildings, cottages, log cabins, modular kits, fences, gates and
+  bridges, hanging signs, barrels, crates, furniture, cupboards, wells, carts,
+  tools, pickups, accessories, characters, creatures), joinery (butt, corner,
+  lap and plain cuts) and "Function and fit" (sizes a player needs, what rests
+  on what, what moves on what).
 - `references/animation.md`: rig patterns, axis signs, clip sets, loop math,
   motion formulas, timing and amplitude table.
 - `assets/examples/`: worked builds to start from. `env_apple_a.py` (deciduous tree:
@@ -431,3 +484,8 @@ user can delete them in the `.blend` and re-export.
 - `assets/style.default.json`: the default style sheet copied into new projects.
 - `scripts/refs.py`: game-first reference research (step 1).
 - `scripts/run_headless.py`: file-mode runner.
+- `scripts/lowpoly_kit/`: the kit. You call it through `a`; read the source only
+  to debug a check: `relations.py` (floating, hovering, poke-through,
+  z-fighting, dims, fit and motion checks), `structures.py` (wheel, chain,
+  stairs, ladder, masonry, log walls, hinge), `layout.py` (kit layouts and seam
+  checks), `joinery.py` (beam ends and the open-joint check).

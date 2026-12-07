@@ -187,7 +187,7 @@ def build_villager(a):
         }
 
     a.cycle("idle_loop", frames=72, pose=idle, primary=True)
-    a.cycle("walk_loop", frames=24, pose=walk, keys=12)
+    a.cycle("walk_loop", frames=24, pose=walk, keys=12, ground="hips")   # planted foot stays on the floor
 
 
 # the hat is built first so the villager can equip it

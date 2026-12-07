@@ -67,6 +67,7 @@ def build(a):
                                at=(x, y, 0.8 + i * 0.47 - 0.02), rot=(rng.uniform(-12, 12), rng.uniform(-12, 12), 0),
                                color="wood")
                 cone.paint_where(lambda c, n: n.z < -0.25, "bark")     # scales darker underneath
+                cone.drop(onto=tier, up=True, sink=0.02)    # stem tucked into the tier above
                 cone.to(tier_bone[i])
 
     # supporting details at the foot

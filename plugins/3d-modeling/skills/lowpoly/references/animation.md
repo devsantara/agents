@@ -116,7 +116,17 @@ Amplitudes in degrees unless noted. `sl = wave(t)`, `sr = wave(t, 1, 0.5)`.
 - blink: eyes `scale (1, 1, 1 - 0.9 * pulse(t, 0.62, 0.035))`
 - motion_range_m: 0.03-0.08
 
-**Biped walk_loop** (in place, 0.9-1.1 s = 22-26 frames, keys 12)
+**Feet on the floor.** Legs that swing about the hip lift the foot by
+`L (1 - cos angle)`, and a hip bob added by hand easily drives the planted
+foot into the ground (the villager example sank 4 cm before this rule). Pass
+`ground="hips"` (`"pelvis"` for animals: the bone that carries every leg) to
+`a.cycle` / `a.clip` for walks, trots, idles and turns: at every key the
+build moves that bone so the lowest foot is back on the floor, which also
+gives the right low-at-contact bob. The motion check reports `sinks` (a foot
+over 2 cm under the floor) and lists per foot the share of the loop it is
+planted and its phase (`report.json` clips.ground_contacts).
+
+**Biped walk_loop** (in place, 0.9-1.1 s = 22-26 frames, keys 12, `ground="hips"`)
 - thighs `rot x -24..-28 * sl` / `* sr`; shins `+38..45 * max(0, cwave(t))` (right: phase 0.5)
 - feet `-10..-14 * max(0, cwave(t, 1, -0.1))` lift the toe in swing
 - hips bob `loc z 0.02..0.03 * cwave(t, 2)` (low at contact), twist `rot z 4..6 * sl`
@@ -146,7 +156,13 @@ arms bent at 70-90 and swinging ±30-40.
 lower leg bends in swing `+35 * max(0, cwave(t, 1, -phase))` (hind hock bends
 the other way: `-35` on the lower hind bone); spine roll `rot y 3 * wave(t, 2)`;
 head bob `rot x 3 * wave(t, 2, -0.1)`; tail sway `rot z 8 * wave(t, 1, -0.2)`.
-Trot: diagonal pairs share a phase (LH+RF 0, RH+LF 0.5), faster, more bounce.
+Trot: diagonal pairs share a phase (LH+RF 0, RH+LF 0.5), faster (0.5-0.7 s),
+upper legs `±28..35`, lower legs bend in swing only (`max(0, ...)`), paws flex in
+swing; `ground="pelvis"` keeps the stance pair on the floor (no flight phase
+for a game trot). Check in `report.json`: the two paws of a diagonal pair have
+the same `forward_peak_phase` (within 0.15), each paw `planted_share` 0.35-0.6,
+`drift_m` under 0.1. Tail: 2-4 bones, `rot z 6..10 * wave(t, 2, -0.15 * i)` (lagging
+down the chain), ears a small counter-bob.
 Gallop: suspension phase, spine flex ±10, legs gathered under the body.
 
 **Quadruped idle_loop**: breath on spine and chest, head looks around
@@ -176,14 +192,28 @@ own bones add `loop_noise` rustle 1-3. Gentle: tip moves ~5% of tree height
 **Fire / torch flicker_loop**: flame bones `scale (1, 1, 1 + 0.15 * loop_noise(t, seed, 4))`,
 small `rot` jitter, `step=2` reads as stylized flame.
 
-**Door, chest, gate**: `clip("open", {0: closed, 4: anticipation (+3), 12: overshoot (-112),
-17: (-96), 22: rest (-102)})`; close slams slightly past shut. See prop_chest_a.
+**Door, chest, gate, shutter, cupboard door**: the leaf's bone on its hinge
+line (`a.hinge`). `clip("open", {0: closed, 4: a small hitch the opening way
+(-3), 12: overshoot (-112), 17: (-96), 22: rest (-102)})`; close: swing back,
+land exactly shut, bounce open 3-5 degrees and settle shut. Never past shut:
+the leaf would pass into the frame or body (the motion check reports it as a
+`collision`). See prop_chest_a. Two doors of a cupboard swing apart (left
+door one way, right door mirrored), never into each other.
+
+**Drawer**: `clip("drawer_open", {0: closed, 10: {"drawer": {"loc": (0, -0.8 *
+depth, 0)}}, 13: {... -0.75 * depth}})`, straight out along -Y.
+
+**Hanging sign / lantern wind_loop** (3-5 s): one bone with its head on the hook
+line at the top; `rot` about the hook axis `7 * wave(t) + 2 * wave(t, 2, 0.2)`
+degrees. The chains ride on the same bone; the hooks stay put.
 
 **Pickup idle_loop** (2-3 s): bone at the object's center: `loc z 0.05 * wave(t)`,
 `rot z 360 * t` with `interp="LINEAR"` and keys ≥ 12. Pickup pivot is the center, not the base.
 
 **Constant spin** (windmill, wheel, fan): `rot` axis angle `360 * t`, `interp="LINEAR"`,
-keys 12-24 (each key under 90 degrees apart).
+keys 12-24 (each key under 90 degrees apart). The bone head on the axle (a.wheel's
+`.center`), the bone along the axle; the motion check reports `wobble` (spinning
+off-center) and `bob` (the lowest point rising and sinking: too few rim sides).
 
 ## Timing and amplitude
 
@@ -206,6 +236,7 @@ it will look frantic or break the silhouette.
 - [ ] Every clip the brief needs exists; loops end in `_loop` and `loop_seam_error` is 0
 - [ ] Filmstrip shows the intended motion in the right direction
 - [ ] No gaps open at joints in the extreme frames (look at the filmstrip)
+- [ ] The build reports no `collision`, `detaches`, `sinks`, `wobble` or `bob` (motion check)
 - [ ] Idle has at least two independent micro-motions (breath + blink, sway + rustle)
 - [ ] One-shots have anticipation and settle, and end in a pose the next clip can blend from
 - [ ] Root object never animated; locomotion in place

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: wizard-hat-backpack-fit
+expected_outcome: |
+  Two accessory assets built on the humanoid contract: a hat modeled with its rim at the hat socket and an opening of at least `hat_inner_radius`, and a backpack on a back or spine socket with straps that hug the body. Both are equipped on a reference villager with a walk, with no poke-through at rest or at the walk's extreme poses, and each stays within the accessory budget (20-400 tris). Delivered as .glb and .blend per asset with the six preview sheets plus closeup.png.

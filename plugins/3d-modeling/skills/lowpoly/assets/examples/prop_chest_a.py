@@ -57,7 +57,7 @@ def build(a):
     closed = {"lid": {"rot": (0, 0, 0)}}
     a.clip("open", {
         0: closed,
-        4: {"lid": {"rot": (3, 0, 0)}},       # anticipation: a small push down
+        4: {"lid": {"rot": (-3, 0, 0)}},      # anticipation: a small hitch before it swings
         12: {"lid": {"rot": (-112, 0, 0)}},   # overshoot
         17: {"lid": {"rot": (-96, 0, 0)}},
         22: {"lid": {"rot": (-102, 0, 0)}},   # settle
@@ -65,8 +65,9 @@ def build(a):
     a.clip("close", {
         0: {"lid": {"rot": (-102, 0, 0)}},
         5: {"lid": {"rot": (-108, 0, 0)}},
-        12: {"lid": {"rot": (2, 0, 0)}},      # slams a touch past shut
-        15: closed,
+        12: closed,                           # slams shut (never past: it would cut into the body)
+        15: {"lid": {"rot": (-4, 0, 0)}},     # bounces up
+        18: closed,
     })
     a.cycle("open_idle", frames=48, pose=lambda t: {"lid": {"rot": (-102 + 1.5 * wave(t), 0, 0)}})
     a.collision_box((W + 0.04, D + 0.04, H + 0.22))

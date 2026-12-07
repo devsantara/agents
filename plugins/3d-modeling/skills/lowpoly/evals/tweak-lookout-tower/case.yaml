@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: tweak-lookout-tower
+expected_outcome: |
+  Starting from the fixture project in files/, which holds a previously built `bldg_lookout_tower_a` and its build script, the agent edits that script and rebuilds the same asset in place, replacing its collection, .glb, .blend and sheets without leaving a duplicate. The tower ends about 2 m taller with the ladder on the back, still reaching the platform, bracing extended to the new height and no open joints. Delivered as .glb and .blend per asset with the six preview sheets plus closeup.png.
+context:
+  scaffold_script: place-files.sh

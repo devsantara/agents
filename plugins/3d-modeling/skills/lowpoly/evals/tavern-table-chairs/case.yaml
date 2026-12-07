@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: tavern-table-chairs
+expected_outcome: |
+  A faceted low poly table and a matching chair (plus an optional chair variant) sized for the project's villagers: table top about 0.7-0.8 m, seat about 0.42-0.48 m, about 0.25-0.33 m between seat and top. Every leg stands on the floor so nothing rocks, legs, aprons, rails and stretchers are joined with no open joints, the top bears on its aprons, and a chair pushed under the table clears the apron and top. Each asset is delivered as .glb and .blend with preview, close-up and scale sheets, a base pivot and collision.

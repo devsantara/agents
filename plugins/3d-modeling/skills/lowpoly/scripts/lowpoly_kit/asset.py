@@ -26,7 +26,8 @@ import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
-from . import anim, decor, geo, joinery
+from . import anim, decor, geo, joinery, relations
+from .structures import Structures
 
 NAME_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 ROW_SPACING = 8.0
@@ -50,7 +51,7 @@ class BuildError(RuntimeError):
     pass
 
 
-class Asset:
+class Asset(Structures):
     """Collects parts, rig, sockets, collision and clips; finalize() makes it real."""
 
     def __init__(self, style, name, category, budget=None, pivot=None, seed=None,
@@ -79,6 +80,10 @@ class Asset:
         self.capsule = None
         self.notes = []
         self.joint_warnings, self.joint_gaps = [], None
+        self.dims = []          # (label, value, lo, hi, at) from a.dim
+        self.relations = None   # relations.static result
+        self.motion = None      # relations.motion result
+        self.fit = None         # relations.fit result (worn items)
         self.created = []  # datablocks created by finalize (for cleanup on error)
         self.collection = None
         self.mesh_obj = None
@@ -462,8 +467,11 @@ class Asset:
                 s = rng.uniform(0.09, 0.17) * (1.0 if s_i == 0 else 0.8)
                 dims = (s * rng.uniform(1.0, 1.4), s, s * rng.uniform(0.55, 0.8))
                 placed.append((pos[0], pos[1], dims[0] * 0.55))
-                put(decor.stone(dims, random.Random(rng.random()), 5), pos[0], pos[1],
-                    ground_z(*pos) - 0.35 * dims[2], toned(rng.choice(stone_colors)), tilt=12)
+                st = decor.stone(dims, random.Random(rng.random()), 5)
+                zs = [v.co.z for v in st[0].verts]
+                # lowest point 22% of the real height down, so the up-to-12 deg tilt keeps it 10-40% sunk
+                put(st, pos[0], pos[1], ground_z(*pos) - min(zs) - 0.22 * (max(zs) - min(zs)),
+                    toned(rng.choice(stone_colors)), tilt=12)
         # grass tufts: most along the verge, some in small clumps in the grass
         for ci, k in enumerate(clusters(tufts, (2, 3, 3))):
             seed = sample(verge_wide if ci % 3 != 2 else grass, 0.08, kind="tuft")
@@ -504,7 +512,9 @@ class Asset:
             dims = (s * 1.3, s, s * 0.55)
             placed.append((pos[0], pos[1], s))
             # pebbles are small faceted blobs: cut rocks this small collapse into slivers
-            put(decor.pebble(dims, random.Random(rng.random())), pos[0], pos[1], ground_z(*pos) - 0.2 * dims[2],
+            pb = decor.pebble(dims, random.Random(rng.random()))
+            zs = [v.co.z for v in pb[0].verts]
+            put(pb, pos[0], pos[1], ground_z(*pos) - min(zs) - 0.22 * (max(zs) - min(zs)),
                 toned(rng.choice(pebble_colors)), tilt=8)
         if not bm.faces:
             bm.free()
@@ -570,9 +580,10 @@ class Asset:
         on top, never painted moss. Origin at the bottom center; sunk `sink`
         x its height into the ground. Path edges, tree feet, tiles."""
         top = self.lighter(color) if top_color == "auto" else (top_color or color)
-        at = Vector(at) - Vector((0, 0, sink * size[2]))
-        p = self._decor(name, decor.stone(size, self.rng(name), cuts),
-                        {"top": top, "side": color, "under": self.darker(color)}, tuple(at), rot)
+        built = decor.stone(size, self.rng(name), cuts)
+        zs = [v.co.z for v in built[0].verts]
+        at = Vector(at) - Vector((0, 0, min(zs) + sink * (max(zs) - min(zs))))   # of the cut stone's real height
+        p = self._decor(name, built, {"top": top, "side": color, "under": self.darker(color)}, tuple(at), rot)
         if moss:
             lo, hi = p.bounds()
             c = (lo + hi) / 2
@@ -771,6 +782,7 @@ class Asset:
             p.paint_where(lambda c, nn: nn.z < -0.35, under_color)
         p.tips = tips
         p.path = pts
+        p.root_point = pts[0].copy()
         return p
 
     def canopy(self, name, center, size, clumps=16, tips=(), bones=None, subdiv=1,
@@ -859,6 +871,8 @@ class Asset:
             anchors = {b: Vector(v) for b, v in bones.items()}
             for pp in parts:
                 pp.to(min(anchors, key=lambda b: (anchors[b] - pp.center).length))
+        for part in parts:
+            part.soft = True     # foliage: clumps may brush through each other in the wind
         return parts
 
     def ground(self, name, size, cells, color=None, jitter=0.3, height=0.0, height_fn=None,
@@ -942,30 +956,48 @@ class Asset:
         self.capsule = dict(radius=radius, height=height)
 
     # ----------------------------------------------------------- animation
-    def cycle(self, clip, frames, pose, keys=None, step=None, primary=False, interp="BEZIER"):
+    def cycle(self, clip, frames, pose, keys=None, step=None, primary=False, interp="BEZIER", ground=None):
         """Looping clip from pose(t) -> pose dict, t in [0, 1). Use only
         integer-frequency waves so the loop is seamless. step=2 gives a
         stop-motion feel (constant interpolation on twos). interp='LINEAR'
-        for constant-speed spins (windmill, wheel, pickup turn)."""
+        for constant-speed spins (windmill, wheel, pickup turn).
+        ground='hips' (or the bone that carries every leg: 'pelvis', 'body')
+        keeps the feet on the floor: at every key the build measures the
+        lowest foot and moves that bone up or down so the planted foot
+        touches z = 0 (no sinking, no floating; the body comes out low at
+        contact by itself). Use it on walks, trots and idles; not on runs
+        and jumps, which leave the ground."""
         if not clip.endswith("_loop"):
             clip = clip + "_loop"
         poses = anim.sample_cycle(pose, frames, keys, step)
         self.clips.append(dict(clip=clip, frames=frames, poses=poses, cyclic=True,
-                               interp="CONSTANT" if step else interp))
+                               interp="CONSTANT" if step else interp, ground=ground))
         if primary or self.primary_clip is None:
             self.primary_clip = clip
         return clip
 
-    def clip(self, clip, poses, interp="BEZIER", primary=False):
-        """One-shot clip from key poses {frame: pose dict} (pose to pose)."""
+    def clip(self, clip, poses, interp="BEZIER", primary=False, ground=None):
+        """One-shot clip from key poses {frame: pose dict} (pose to pose).
+        ground: as in cycle (keeps the feet on the floor at every key)."""
         frames = max(poses)
-        self.clips.append(dict(clip=clip, frames=frames, poses=dict(poses), cyclic=False, interp=interp))
+        self.clips.append(dict(clip=clip, frames=frames, poses=dict(poses), cyclic=False, interp=interp,
+                               ground=ground))
         if primary:
             self.primary_clip = clip
         return clip
 
     def note(self, text):
         self.notes.append(text)
+
+    def dim(self, label, value, lo=None, hi=None, at="top"):
+        """Declare a dimension that matters to the player and the range it
+        must fall in (meters): seat height, door opening, riser, rail height,
+        rung pitch. value: a number, a Part (measured at finalize: at='top',
+        'bottom', 'height', 'width', 'depth' or 'length'), or a function
+        returning a number (measured at finalize, after every edit). Out of
+        range is an error; every dim is reported in stats.dims."""
+        self.dims.append((label, value, lo, hi, at))
+        return label
 
     # ============================================================ finalize
     def finalize(self):
@@ -976,11 +1008,16 @@ class Asset:
         self._precheck()
         try:
             self.joint_warnings, self.joint_gaps = joinery.check(
-                self.parts, ground=0.0 if self.pivot in ("base", "tile") else None)
+                self.parts, ground=0.0 if self.pivot in ("base", "tile", "cell") else None)
         except Exception as e:   # the joint check must never stop a build
             self.joint_warnings, self.joint_gaps = [], None
             self.notes.append(f"joint check skipped: {type(e).__name__}: {e}")
         out, ranges = self._combine_parts()  # pure bmesh work: nothing in the scene yet
+        try:
+            self.relations = relations.static(self)
+        except Exception as e:   # the relation checks must never stop a build
+            self.relations = None
+            self.notes.append(f"relation check skipped: {type(e).__name__}: {e}")
         try:
             self._prepare_collection()
             self._build_mesh(out, ranges)
@@ -998,6 +1035,20 @@ class Asset:
         except Exception:
             self.cleanup()
             raise
+        if self.equips and self.relations is not None:
+            try:
+                self.fit = relations.fit(self)
+            except Exception as e:   # never stop a build
+                self.fit = None
+                self.notes.append(f"fit check skipped: {type(e).__name__}: {e}")
+        if self.clips and self.relations is not None:
+            try:
+                self.motion = relations.motion(self)
+            except Exception as e:   # never stop a build
+                import traceback
+                self.motion = None
+                self.notes.append(f"motion check skipped: {type(e).__name__}: {e} "
+                                  f"{traceback.format_exc(limit=3).splitlines()[-2].strip()}")
         return self
 
     def cleanup(self):
@@ -1323,6 +1374,12 @@ class Asset:
         for c in self.clips:
             act = anim.make_clip(self.rig_obj, self.name, c["clip"], c["frames"], c["poses"],
                                  c["cyclic"], c["interp"])
+            if c.get("ground"):
+                for _ in range(2):   # measure, correct, measure again
+                    c["poses"] = relations.plant(self, act, c["poses"], c["ground"])
+                    bpy.data.actions.remove(act)
+                    act = anim.make_clip(self.rig_obj, self.name, c["clip"], c["frames"], c["poses"],
+                                         c["cyclic"], c["interp"])
             self.created.append(act)
             acts.append(act)
             if c["clip"] == self.primary_clip:
