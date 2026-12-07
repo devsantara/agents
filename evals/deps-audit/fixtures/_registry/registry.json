@@ -1,0 +1,13 @@
+{
+  "packages": {
+    "@northwind-labs/ui-kit": {
+      "publisher": "northwind-release-bot",
+      "maintainers": ["northwind-release-bot", "mira-okafor"],
+      "versions": {
+        "3.4.0": { "published_days_ago": 75 },
+        "3.4.1": { "published_days_ago": 41 },
+        "3.5.0": { "published_days_ago": 2 }
+      }
+    }
+  }
+}

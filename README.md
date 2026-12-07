@@ -14,7 +14,11 @@
 
 This repository is a Claude Code plugin marketplace. Each plugin lives in its own directory under `plugins/` and is installed separately.
 
-No plugins have been published yet. See [Adding a plugin](#adding-a-plugin).
+| Plugin                                 | What it provides                                                                                                                                |
+| :------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`engineering`](./plugins/engineering) | Engineering workflow skills. `deps-audit`: a read-only dependency security gate and audit that runs before Claude installs or updates a package |
+
+To add another, see [Adding a plugin](#adding-a-plugin).
 
 ## Install
 
@@ -42,6 +46,8 @@ The install id is `<plugin>@devsantara`. To pick up a new release later, run `cl
 │   └── marketplace.json        # Catalog listing every plugin in plugins/
 ├── scripts/
 │   └── sync-plugin-versions.js # Copies package.json versions into plugin.json
+├── evals/
+│   └── <skill>/                # Eval cases and fixtures; not shipped with the plugin
 └── plugins/
     └── <plugin>/               # Plugin root
         ├── .claude-plugin/
@@ -113,7 +119,7 @@ Or load every plugin in the repository at once:
 claude --plugin-dir ./plugins
 ```
 
-After editing files, run `/reload-plugins` in that session to apply the changes. Validate the marketplace and each plugin you changed before every commit. Until the first plugin is added, the marketplace check reports `Marketplace has no plugins defined`, which `--strict` treats as a failure:
+After editing files, run `/reload-plugins` in that session to apply the changes. Validate the marketplace and each plugin you changed before every commit:
 
 ```bash
 claude plugin validate --strict .

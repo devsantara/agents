@@ -1,0 +1,103 @@
+[
+  { "query": "add zod to this project", "should_trigger": true },
+  {
+    "query": "can you install axios and swap out the fetch calls in src/lib/http.ts? we keep hitting that timeout bug and I'd rather use axios interceptors than patch it again",
+    "should_trigger": true
+  },
+  {
+    "query": "bump next from 14.2.3 to 15.1 across the monorepo, apps/web and apps/admin both pin it in their package.json",
+    "should_trigger": true
+  },
+  {
+    "query": "run a security audit of our dependencies before the SOC 2 evidence review on friday - both the pnpm workspace and the python service under services/ml",
+    "should_trigger": true
+  },
+  {
+    "query": "is the tinycolor2-utils package safe to use? a contractor wants to add it to our design system repo and I've never heard of it",
+    "should_trigger": true
+  },
+  {
+    "query": "Renovate just opened PR #482 'chore(deps): update dependency undici to v7'. Can you review it for security before I approve? the lockfile diff is pretty big",
+    "should_trigger": true
+  },
+  {
+    "query": "pip install pydantic-settings and wire it into app/config.py so we stop reading os.environ directly everywhere",
+    "should_trigger": true
+  },
+  {
+    "query": "check our package-lock.json for vulnerable or malicious packages, there was another npm worm in the news this morning and my manager is asking",
+    "should_trigger": true
+  },
+  {
+    "query": "cargo add tokio-util and reqwest with the rustls-tls feature, I need them for the new upload worker in crates/uploader",
+    "should_trigger": true
+  },
+  {
+    "query": "regenerate the pnpm lockfile, it's full of merge conflicts after I rebased feature/checkout-v2 onto main",
+    "should_trigger": true
+  },
+  {
+    "query": "go get github.com/redis/go-redis/v9 so I can replace our hand-rolled client in internal/cache",
+    "should_trigger": true
+  },
+  {
+    "query": "do a supply-chain check on the deps this branch adds compared to main before I open the PR",
+    "should_trigger": true
+  },
+  {
+    "query": "upgrade all the eslint packages to their latest majors, we're three versions behind and the flat config migration is overdue",
+    "should_trigger": true
+  },
+  {
+    "query": "ModuleNotFoundError: No module named 'yaml' when I run scripts/sync_inventory.py - just install whatever's missing so it runs",
+    "should_trigger": true
+  },
+  {
+    "query": "what does lodash's debounce do? specifically the leading/trailing options - I can't tell why our search box fires twice",
+    "should_trigger": false
+  },
+  {
+    "query": "read node_modules/react-hook-form/dist/index.esm.mjs and explain how useForm registers inputs, I want to understand it before I write a custom field",
+    "should_trigger": false
+  },
+  {
+    "query": "why is our bundle so big? figure out which dependencies are the heaviest in apps/web and suggest what we could lazy load",
+    "should_trigger": false
+  },
+  {
+    "query": "do a security review of src/auth/session.ts - I'm worried about how we compare the CSRF token and whether the cookie flags are right",
+    "should_trigger": false
+  },
+  {
+    "query": "explain the difference between dependencies, devDependencies and peerDependencies - where should eslint-config-acme list react?",
+    "should_trigger": false
+  },
+  {
+    "query": "the import in src/utils/date.ts is `import dayjs from 'dayjs/esm'` and TS says it can't find the module's types. dayjs is already installed, I think it's a tsconfig moduleResolution thing?",
+    "should_trigger": false
+  },
+  {
+    "query": "which version of express are we on and when did we last touch it? just look at the lockfile and git log, don't change anything",
+    "should_trigger": false
+  },
+  {
+    "query": "compare zod vs valibot vs arktype for form validation in our Next app. no need to install anything yet, I just want pros and cons and bundle size",
+    "should_trigger": false
+  },
+  {
+    "query": "run the test suite in packages/billing and fix whatever is failing, I think it's the proration rounding again",
+    "should_trigger": false
+  },
+  {
+    "query": "remove the moment import from src/reports/weekly.ts and replace the two format() calls with Intl.DateTimeFormat, leave package.json alone for now",
+    "should_trigger": false
+  },
+  {
+    "query": "our Dockerfile copies the whole repo before running npm ci so the layer cache is useless - reorder it and get the image under 300MB",
+    "should_trigger": false
+  },
+  {
+    "query": "write a renovate.json that groups all the @aws-sdk packages into one weekly PR and automerges patch updates for devDependencies",
+    "should_trigger": false
+  }
+]

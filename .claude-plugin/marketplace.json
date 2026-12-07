@@ -5,5 +5,11 @@
     "name": "Devsantara",
     "url": "https://github.com/devsantara"
   },
-  "plugins": []
+  "plugins": [
+    {
+      "name": "engineering",
+      "source": "./plugins/engineering",
+      "description": "Engineering workflow skills, starting with deps-audit: a read-only dependency security gate and audit"
+    }
+  ]
 }
