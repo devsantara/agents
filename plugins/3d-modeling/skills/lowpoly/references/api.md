@@ -4,7 +4,7 @@ The library lives in `scripts/lowpoly_kit/`. Build scripts receive an `Asset`
 builder `a` and describe the asset; `run_build` turns that into a finished,
 validated asset in the open Blender scene.
 
-Contents: Build script shape · Coordinates · Primitives · Detail builders · Nature builders · Supporting details ·
+Contents: Build script shape · Coordinates · Primitives (incl. `a.beam` joinery) · Detail builders · Nature builders · Supporting details ·
 Part methods · Rig · Sockets and equipment · Collision · Clips · Motion helpers · run_build result ·
 Other entry points · Preview sheets · Reference research
 
@@ -54,6 +54,7 @@ omitted, it is picked from the radius so round things match across the project.
 | Call | Origin | Use |
 |---|---|---|
 | `a.box(name, (sx,sy,sz), at, rot, color, chamfer=0, origin="bottom")` | bottom center (or `"center"`) | crates, walls, heads, boots, planks. `chamfer=True` = style chamfer |
+| `a.beam(name, start, end, size=0.08, color, ends=(None, None), joint="butt", embed=0.01, sides=None, up=(0,0,1), chamfer=0, end_color=None)` | asset space, start -> end | every straight member that joins other parts: braces, struts, rails, rafters, joists, rungs, legs, brackets. `size` = thickness or `(w, h)` (h toward `up`); `sides=n` = round (size = diameter). `ends=(at_start, at_end)`, each `None` (square end), a Part (butt: the end is cut on that part's face, sunk `embed` into it), a list of Parts (corner: cut on each face) or a normal `(x,y,z)` (plain cut through the point: level foot, plumb tail, miter). The member is stretched or trimmed onto the face, so aim the end at it (or at the corner); `joint="lap"` = the member lies across the target's face and ends flush with its far edge. See recipes.md "Joinery" |
 | `a.cylinder(name, radius, height, sides, radius_top, at, rot, color, caps=(T,T), offset)` | bottom center | trunks, posts, handles, towers. Tapered with `radius_top` |
 | `a.cone(name, radius, height, sides, at, rot, color, base_cap=True, ragged=0, offset)` | base center | pine tiers, roofs, spikes, hats. `ragged` jitters the rim (m) |
 | `a.lathe(name, [(r,z),...], sides, at, rot, color, caps=(T,T), offset)` | revolves around local Z | hats, barrels, pots, towers with ledges, mushrooms, bottles. r=0 at an end = point |
@@ -124,6 +125,10 @@ palette neighbor one value step away.
 - `.jitter(amount, seed=None, axes="xyz", keep_below=None, only=fn(co)->bool)` imperfection.
 - `.paint(color)` · `.paint_where(fn(center, normal)->bool, color)` · `.paint_top(color, min_dot=0.6)`
 - `.copy(name)` · `.mirror("X", name)` (left -> right) · `.bounds()` · `.tris`
+- `.meet(*targets, end=None, joint="butt", embed=0.01, end_color=None)` cut a straight part's
+  end (box post, cylinder leg, a beam) to the faces it joins, like `a.beam`'s `ends`: stretched if
+  it stops short, trimmed if it runs in. `end` = a point near the end to cut (default: the end
+  nearer the targets; required for a plain cut with a normal). Several targets = a corner.
 - `.to(bone)` rigid bind (weight 1.0) · `.to_chain([bones])` smooth weights along a chain
 
 Faces that end up non-planar (jitter, bent tubes) are triangulated at finalize.
@@ -204,7 +209,7 @@ write `<asset>.glb` and `<asset>.blend` into `lowpoly/assets/<asset>/` (with
              bounds_local, slot, budget, sliver_tris, max_valence,
              face_area_p10_p90_ratio, bones, max_influences,
              clips: [{clip, frames, seconds, loop, loop_seam_error, motion_range_m}],
-             collision, sockets},
+             collision, sockets, open_joints},
    "export": {tris, verts, collision_tris, animations, materials, file_kb, nodes, path},
    "files": {"glb": "<path>", "blend": "<path>",
              "previews": {"preview", "wireframe", "silhouette", "game_camera",
@@ -214,6 +219,13 @@ write `<asset>.glb` and `<asset>.blend` into `lowpoly/assets/<asset>/` (with
    "preview_error"?: {...}}],
  "set_sheet"?: "<png in lowpoly/sets/>"}
 ```
+
+`open_joints` counts member ends left open, each also a `warnings` entry
+("open joint: 'brace_f0' (end toward -X) meets 'post_f0' cut square, one side
+stands 14 mm off its face ..."): a straight part (3x longer than wide, over
+12 cm) whose end stops 1-6 cm short of a part it points at, or touches it at one
+side and stands off at the other. Ends buried in what they join or in the
+ground (base and tile assets) are closed. Fix with `ends=` / `.meet()`.
 
 `replace="unchanged"` refuses to overwrite an asset that was edited by hand
 since it was generated (its mesh fingerprint changed). Ask the user before

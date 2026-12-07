@@ -1,6 +1,6 @@
 ---
 name: lowpoly
-description: Create game-ready faceted low poly 3D assets directly in Blender through the Blender MCP, in a paper-like style (the stone tower diorama look) - trees (oak, pine, Christmas tree), bushes, rocks, ground tiles, buildings, props, chests, tools and weapons (pickaxe, axe, sword), hats and other accessories, NPC and player characters, animals and creatures - designed the way games show them (researched from game asset packs and low poly game art first, real photos only for function), dense with supporting detail, with one shared palette material, budgets, correct pivots, rigs, collision and idle/walk/wind/open micro-animations, validated, delivered as .blend + .glb per asset with wireframe, silhouette, game camera, scale, palette, turnaround and close-up preview sheets and an MP4 per animation clip. Use this whenever the user wants any 3D model, game asset, prop, character, creature, environment piece, tile set or asset animation made or changed in Blender, even when they only say "make me a tree", "I need a pickaxe for the game" or "add an idle animation to the fox", and when they ask to tweak an asset this skill built earlier.
+description: Create game-ready faceted low poly 3D assets directly in Blender through the Blender MCP, in a paper-like style (the stone tower diorama look) - trees (oak, pine, Christmas tree), bushes, rocks, ground tiles, buildings, bridges, fences, props, chests, tools and weapons (pickaxe, axe, sword), hats and other accessories, NPC and player characters, animals and creatures - designed the way games show them (researched from game asset packs and low poly game art first, real photos only for function), dense with supporting detail, with one shared palette material, budgets, correct pivots, rigs, collision and idle/walk/wind/open micro-animations, validated, delivered as .blend + .glb per asset with wireframe, silhouette, game camera, scale, palette, turnaround and close-up preview sheets and an MP4 per animation clip. Use this whenever the user wants any 3D model, game asset, prop, character, creature, environment piece, tile set or asset animation made or changed in Blender, even when they only say "make me a tree", "I need a pickaxe for the game" or "add an idle animation to the fox", and when they ask to tweak an asset this skill built earlier.
 ---
 
 # Low poly assets
@@ -187,9 +187,10 @@ must be fixed: they are checklist failures (non-planar faces, unpainted faces,
 over budget, wrong pivot, broken loop, inside-out shells). Each `warning` needs a
 fix or a reason you can state. Useful stats: `tris` against `budget`,
 `verts_gpu_est` (what the GPU really gets), `colors` (aim for 3-7),
-`dimensions_m`, per clip `loop_seam_error` (must be 0) and `motion_range_m`
-(compare with animation.md's table), and `export.animations` (the clip names the
-engine will see).
+`dimensions_m`, `open_joints` (members whose end stops short of, or stands off,
+the part it joins: each also a warning naming the member and the gap), per
+clip `loop_seam_error` (must be 0) and `motion_range_m` (compare with
+animation.md's table), and `export.animations` (the clip names the engine will see).
 
 ### 5. Look at it, next to the references
 
@@ -222,7 +223,7 @@ Then ask the senior artist's questions from the guide's "Design taste" section:
 7. Does it have character (taper, lean, asymmetry, exaggeration)?
 8. Does it serve the game: is its purpose and interactivity readable?
 9. Is it attractive: warm, harmonious colors with a dark-to-light value gradient, no large bare surfaces at the game camera?
-10. Up close (`closeup.png`): does every rib, band and patch follow its surface, is any dark mark or blob reading as a hole or a leak, is any piece floating or sunk, and is every small detail a real little model?
+10. Up close (`closeup.png`): does every rib, band and patch follow its surface, is any dark mark or blob reading as a hole or a leak, is any piece floating or sunk, does every brace, rail and rung meet what it joins with no daylight at the joint, and is every small detail a real little model?
 
 Do at least one improvement pass: first builds nearly always have a proportion,
 readability or motion-amplitude problem that only shows in the renders. Stop
@@ -248,7 +249,8 @@ class in `references/recipes.md`, using the detail list from your notes:
    (`a.trunk`), forked limbs (`a.branch`), a dense shaded crown
    (`a.canopy`), a path sunk into the turf with a bank (`a.path_tile`),
    clothing layers (`part.shell`), straps (`a.strap`), hands with thumbs
-   (`a.hand`), boots with soles (`a.boot`), planks, stones, trims, frames.
+   (`a.hand`), boots with soles (`a.boot`), planks, stones, trims, frames,
+   braces and rails joined into their posts (`a.beam` with `ends`).
 2. **Accents that carry meaning.** The archetype's signature pieces (beard,
    lamp, fruit, a gem), buttons, buckles, rivets, pockets, pouches, brows.
 3. **Supporting details and story.** Small pieces that place the asset in a
@@ -261,7 +263,7 @@ class in `references/recipes.md`, using the detail list from your notes:
    single-color lump or a 6-triangle cone reads "too austere/stiff" (the
    user's words): use the builders, or model the same richness yourself.
 
-Three rules the user's reviews made explicit:
+Four rules the user's reviews made explicit:
 - **Marks are modeled or left out.** Soot, dirt, stains, moss and hollows
   painted on faces, or stuck on as dark boxes and blobs, read as holes or
   leaks at game size (the user on a miner's soot mark: "what is on the shirt
@@ -280,6 +282,17 @@ Three rules the user's reviews made explicit:
   on one side and hides on the other (the user: the hat stripes have "not
   follow the hat shapes/curve so its like a leak"). Check `closeup.png`
   every pass.
+- **Members meet like carpentry.** A brace, strut, rail, rafter, rung, leg
+  or bracket whose end bears on another part has that end cut to the
+  part's face and sunk into it, the way a carpenter fits a brace to a post.
+  A box placed from point to point is cut square to its own axis, so at an
+  angle one corner digs in and the other stands off: a wedge of daylight at
+  every joint (the user, on a footbridge's diagonal rail braces: "not
+  connected correctly, the gaps is annoying"). Build members with
+  `a.beam(name, start, end, size, color, ends=(post, [post2, rail]))`
+  (a list = into a corner) and fix other straight parts with
+  `part.meet(target)`; aim the ends at the faces, the kit fits them.
+  Every `open joint` warning is a joint to close (recipes.md "Joinery").
 
 Shade for depth: undersides, insides and crevices one value darker
 (`leaf_dark`, `bark_dark`), sunlit tops lighter; it separates overlapping
@@ -331,7 +344,8 @@ These come from the guide; follow them and you rarely need to read it whole.
 - **Chunky faces, few at a point.** Long thin slivers and many-edge vertices read as
   noise and could never be folded. The checks flag both.
 - **Built from parts.** Separate shells that overlap and are glued on (stones on a
-  wall, tiers of a pine), not one welded mesh. Small gaps and misalignment are allowed.
+  wall, tiers of a pine), not one welded mesh. Small misalignment is allowed; a
+  gap where one member bears on another is not (joints are cut to fit, step 6).
 - **Thin things are sheets** (leaves, flags, grass, wings), two-sided.
 - **Every vertex earns its place:** silhouette, deformation or color break.
 - **One shared palette material for every asset.** One draw call, recolor the whole
@@ -352,9 +366,10 @@ These come from the guide; follow them and you rarely need to read it whole.
   extra edges, tiny bevels, smooth subdivisions and scattered colors are noise.
   Big surfaces stay calm (large facets on ground and crowns); the richness
   lives in the small modeled pieces on them.
-- **Marks are modeled or left out; details hug their surface** (step 6). Dark
-  paint patches and stuck-on dark blobs read as holes; trims at an estimated
-  height float or hide.
+- **Marks are modeled or left out; details hug their surface; members meet
+  like carpentry** (step 6). Dark paint patches and stuck-on dark blobs read
+  as holes; trims at an estimated height float or hide; a brace cut square
+  against a post leaves a wedge of daylight.
 - **Warm, lit color.** Warm yellow-greens, earthy browns, one saturated accent;
   every mass shaded dark (under) -> mid -> light (top) with palette neighbours.
 
@@ -396,7 +411,8 @@ user can delete them in the `.blend` and re-export.
 
 - `references/api.md`: every kit function and the result format.
 - `references/recipes.md`: construction recipes per asset class (trees, tiles,
-  rocks, buildings, props, tools, pickups, accessories, characters, creatures).
+  rocks, buildings, fences and bridges, props, tools, pickups, accessories,
+  characters, creatures) and joinery (butt, corner, lap and plain cuts).
 - `references/animation.md`: rig patterns, axis signs, clip sets, loop math,
   motion formulas, timing and amplitude table.
 - `assets/examples/`: worked builds to start from. `env_apple_a.py` (deciduous tree:
@@ -407,7 +423,10 @@ user can delete them in the `.blend` and re-export.
   that follows the bib (`a.ridge`), hands with thumbs, booted feet, face details;
   straw hat accessory, sockets, idle/walk, two assets in one script), `prop_chest_a.py` (hinged lid, one-shot clips, glow),
   `tile_village_ground.py` (seam-safe tile kit: sunken paths with banks, calm
-  large-faceted shaded grass, detailed dressing, skirt).
+  large-faceted shaded grass, detailed dressing, skirt), `bldg_bridge_a.py`
+  (arched footbridge: arched stringers and rail, posts, diagonal braces butted
+  into the post faces and double-cut into the corner under the rail, planks
+  cut to the end posts, footing stones, lantern).
 - `assets/build_template.py`: blank build script with the brief headings.
 - `assets/style.default.json`: the default style sheet copied into new projects.
 - `scripts/refs.py`: game-first reference research (step 1).

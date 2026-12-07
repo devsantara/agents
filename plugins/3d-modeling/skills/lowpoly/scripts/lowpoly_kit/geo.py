@@ -50,6 +50,7 @@ class Part:
         self.chain = None  # list of bone names for smooth chain weights
         self.two_sided = two_sided
         self.back_color = back_color
+        self.axis = None  # (start, end) for members built with a.beam
         if color is not None:
             self.paint(color)
 
@@ -70,6 +71,8 @@ class Part:
     # ----------------------------------------------------------- transforms
     def transform(self, matrix):
         bmesh.ops.transform(self.bm, matrix=matrix, verts=self.bm.verts)
+        if self.axis:
+            self.axis = tuple(matrix @ Vector(pt) for pt in self.axis)
         if matrix.determinant() < 0:
             bmesh.ops.reverse_faces(self.bm, faces=self.bm.faces)
         return self
@@ -157,6 +160,7 @@ class Part:
         p = Part(self.asset, name or f"{self.name}_copy", bm, two_sided=self.two_sided, back_color=self.back_color)
         p.bone = self.bone
         p.chain = list(self.chain) if self.chain else None
+        p.axis = tuple(Vector(pt) for pt in self.axis) if self.axis else None
         self.asset.parts.append(p)
         return p
 
@@ -181,6 +185,20 @@ class Part:
         p.bone = self.bone
         p.chain = list(self.chain) if self.chain else None
         return p
+
+    def meet(self, *targets, end=None, joint="butt", embed=0.01, end_color=None):
+        """Cut this straight member's end to the parts it joins, like a
+        carpenter: stretched if it stops short, trimmed if it runs in too
+        deep, its end on the face of each target (several = a corner), sunk
+        `embed` into it. A normal (x, y, z) instead of a part = a plain cut
+        through `end`. end: a point near the end to cut (default: the end
+        nearer the targets). joint='lap' for a member lying across the
+        target's face. For boxes, cylinders and other straight parts; build
+        new members with a.beam(..., ends=...)."""
+        from . import joinery
+        joinery.meet(self, targets[0] if len(targets) == 1 else list(targets), end=end, joint=joint,
+                     embed=embed, end_color=end_color)
+        return self
 
     def to(self, bone):
         """Bind this part rigidly (weight 1.0) to a bone."""

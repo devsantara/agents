@@ -11,7 +11,7 @@ object.
 Contents: Every asset · Detail ladder per class · Trees (deciduous/oak, conifer/pine, Christmas tree,
 palm, dead tree) · Bushes, grass, flowers · Rocks · Ground tiles (square, hex,
 slope, path, water edge, cliff) · Water · Buildings (hero building, modular
-kit) · Fences, bridges, signs · Containers and furniture · Tools and weapons ·
+kit) · Fences, bridges, signs · Joinery · Containers and furniture · Tools and weapons ·
 Pickups · Accessories (hats, helmets, backpacks) · Characters · Animals and
 creatures · Vehicles · Kits and variants
 
@@ -71,6 +71,17 @@ creatures · Vehicles · Kits and variants
    center, leaves), `a.mushroom` (cap, gills, spots), `a.acorn`, `a.fruit`
    (stem, leaf). A 6-triangle cone mushroom or a single-color blob acorn
    reads "too austere/stiff" (the user's words).
+14. **Members meet like carpentry.** Wherever a straight member bears on
+   another part (a brace on a post, a rafter on a ridge, a rail into a post, a
+   rung between ladder rails, a table apron into a leg, a lantern arm on a
+   wall), its end is cut to that face and sunk into it. A box placed from
+   point to point is cut square to its own axis: met at an angle, one corner
+   digs in and the other stands off, a wedge of daylight at every joint; set a
+   little short, the gap runs all round. Both read as broken modeling (the
+   user, on a bridge's diagonal rail braces: "not connected correctly, the
+   gaps is annoying"). Build members with `a.beam(..., ends=...)` or fix a
+   part with `part.meet(target)`; see "Joinery" below. The build reports any
+   joint left open as an `open joint` warning.
 
 ## Detail ladder per class
 
@@ -254,6 +265,10 @@ the engine (shader); say so.
   boxes pushed half into the wall, uneven, a few loose at the base.
 - Roof: gable = `a.prism` from a triangle profile with overhang; hip/cone roofs =
   `a.cone` 4 or 8-10 sides; shingles as color bands or 2-3 stepped layers.
+- Timber framing (half-timbered walls, porches, market stalls, watchtowers,
+  scaffolds, mine supports): posts, beams, knee braces and rafters as `a.beam`
+  members joined to each other (see Joinery): knee braces double-cut into the
+  post and beam corner, rafters butted on the ridge beam with plumb-cut tails.
 - Openings: doors/windows are color insets (`charcoal` glass, `wood` door) plus a separate
   frame of 3-4 boxes; shutters and doors on their own bones if they open.
 - Details: chimney, steps, a lantern (`glow`), a sign, flower box; one accent (red door,
@@ -269,8 +284,61 @@ minimum set first and assemble a test house in the set sheet.
 ## Fences, bridges, signs
 
 Fence segment = grid length, posts as 5-6 sided cylinders or chamfered boxes, rails
-as boxes with slight lean, ends where the next segment's post sits. Bridge planks:
-uneven boxes. Signs: board box + post, text is not modeled (decal in engine).
+as `a.beam` members butted into the posts (`ends=(post_a, post_b)`) with a slight
+lean, ends where the next segment's post sits. Bridge planks: uneven boxes; a plank
+that reaches a post is cut to fit against it (`plank.meet(post)`). Railing braces
+and truss diagonals go post to post into the corner under the rail (see Joinery).
+Gates: a Z brace (`a.beam` from the bottom rail at the hinge side up to the top
+rail at the latch side, both ends into the rail and stile corner). Signs: board box
++ post, text is not modeled (decal in engine). Worked example:
+`assets/examples/bldg_bridge_a.py` (arched footbridge: posts, arched rail, braces
+butted into the post faces and double-cut under the rail, planks cut to the end posts).
+
+## Joinery (braces, struts, rails, rafters, rungs, legs)
+
+Any straight member whose end bears on another part is joined the way a
+carpenter would join it: the end cut to the face it meets and sunk into it, so
+the seam is one clean line from every side. Build such members with
+`a.beam(name, start, end, size, color, ends=(at_start, at_end))`; aim each end at
+the face (or the corner) it joins, the kit stretches or trims the member onto it.
+Fix any other straight part (a box post, a cylinder leg) with `part.meet(target)`.
+
+| Joint | Where | Build |
+|---|---|---|
+| Butt | brace foot on a post, strut on a wall, rung between ladder rails, fence rail into a post, joist on a beam, rafter foot on a wall plate | `ends=(post, None)`: end on the face, sunk `embed` (1 cm) |
+| Corner (double cut) | diagonal brace into the corner of a post and a rail, knee brace under a beam and against a post, rafter head under a ridge beam and against a king post | `ends=(..., [post, rail])`: the end is cut on both faces; aim the end point at the corner |
+| Lap | X-brace laid across the face of posts, batten across planks, cleat on a door | place the member on the face, sunk 5 mm into it, `joint="lap"`: the end is cut flush with the target's far edge |
+| Plain cut | leg foot standing level, rafter tail cut plumb at the eave, miter where two members meet end to end | a normal instead of a part: `ends=((0, 0, 1), post)` = level foot; `(1, 0, 0)` = plumb; the bisector normal for a miter |
+| Rest on | beam lying on posts, plank on stringers, crossbeam under stringers | no cut needed: let it overlap the support 5-10 mm; a gap under a resting member reads as floating |
+
+```python
+# railing bay: diagonal from the foot of the outer post into the corner under the rail
+br = a.beam("brace_f0", (x_outer_face, y, deck + 0.1), (x_inner_face, y, rail_bottom),
+            size=(0.06, 0.075), color="wood", ends=(post_outer, [post_inner, rail]))
+br.paint_where(lambda c, n: n.z > 0.5, "wood_light")
+
+# ladder: rungs butted into both rails
+for i in range(6):
+    z = 0.3 + 0.32 * i
+    a.beam(f"rung_{i}", (-0.25, 0, z), (0.25, 0, z), size=0.05, sides=6, color="wood",
+           ends=(rail_l, rail_r))
+
+# a box post that stops short of the beam above it
+post.meet(beam)
+```
+
+Rules of thumb:
+- Members are thicker than life (4-8 cm for a footbridge brace) and every joint
+  shows its cut: games read construction from these lines.
+- Hardware sits on the joint, not near it: a bolt head or peg goes on the face
+  where the member meets the post, rope lashing wraps the crossing.
+- Aim, don't measure: the end point only has to be near the face, not on it. If
+  the build says a member "does not point at" its target, the end is aimed
+  past the part; if it "runs almost parallel", the member lies along the face
+  and wants `joint="lap"`.
+- Read every `open joint` warning: each names the member, the end and the gap.
+  Fix it with `ends=` or `.meet()`, or state why the gap is meant (a rope
+  bridge's hanging planks, a broken fence).
 
 ## Containers and furniture
 

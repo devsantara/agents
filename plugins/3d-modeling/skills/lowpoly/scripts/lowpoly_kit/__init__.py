@@ -132,6 +132,8 @@ def run_build(path, only=None, previews=True, clips=True, export=True, validate_
             glb = os.path.join(adir, f"{a.name}.glb") if export else None
             rep = check.validate(a.name, style, export=bool(export or validate_export), export_path=glb)
             entry.update(rep)
+            entry["warnings"] = list(a.joint_warnings) + entry.get("warnings", [])
+            entry.setdefault("stats", {})["open_joints"] = a.joint_gaps
             files = {}
             if export:
                 if glb and os.path.exists(glb) and "error" not in rep.get("export", {}):

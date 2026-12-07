@@ -26,7 +26,7 @@ import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
-from . import anim, decor, geo
+from . import anim, decor, geo, joinery
 
 NAME_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 ROW_SPACING = 8.0
@@ -78,6 +78,7 @@ class Asset:
         self.equips = []
         self.capsule = None
         self.notes = []
+        self.joint_warnings, self.joint_gaps = [], None
         self.created = []  # datablocks created by finalize (for cleanup on error)
         self.collection = None
         self.mesh_obj = None
@@ -125,6 +126,52 @@ class Asset:
         uses the style chamfer (one segment, catches a highlight)."""
         c = self.chamfer if chamfer is True else float(chamfer or 0)
         return self._part(name, geo.build_box(size, c, origin), color, at, rot)
+
+    def beam(self, name, start, end, size=0.08, color=None, ends=(None, None), joint="butt",
+             embed=joinery.EMBED, sides=None, up=(0, 0, 1), chamfer=0.0, end_color=None):
+        """Straight member from `start` to `end` whose ends meet what they
+        join like carpentry: braces, struts, rafters, joists, rungs, rails,
+        legs, arms, lantern brackets. size: thickness (square) or (w, h),
+        h measured toward `up`; sides=n makes it round (size = diameter).
+        ends=(at_start, at_end), each None (square end at the point), a Part
+        (butt on its face), a list of Parts (a corner: cut on each face) or a
+        normal (x, y, z) (a plain cut through the point: level foot, plumb
+        tail, miter). The member is stretched or trimmed to the face it runs
+        into and sunk `embed` into it, so aim each end at the face (or the
+        corner) it joins; the points need not be exact. joint='lap': it lies
+        across the target's face and its end is cut flush with the far edge."""
+        start, end = Vector(start), Vector(end)
+        length = (end - start).length
+        if length < 1e-4:
+            raise BuildError(f"beam '{name}': start and end are the same point")
+        D = (end - start) / length
+        upv = Vector(up)
+        if abs(upv.normalized().dot(D)) > 0.999:
+            upv = Vector((0, 1, 0)) if abs(D.y) < 0.9 else Vector((1, 0, 0))
+        zz = (upv - D * upv.dot(D)).normalized()
+        yy = zz.cross(D)
+        if sides:
+            r = (size if isinstance(size, (int, float)) else max(size)) / 2
+            bm = geo.build_cylinder(self._sides(sides, r), r, length)
+            m = Matrix((yy, zz, D)).transposed().to_4x4()   # local Z along the member
+            m.translation = start
+        else:
+            w, h = (size, size) if isinstance(size, (int, float)) else size
+            c = self.chamfer if chamfer is True else float(chamfer or 0)
+            bm = geo.build_box((length, w, h), c, "center")
+            m = Matrix((D, yy, zz)).transposed().to_4x4()   # local X along the member
+            m.translation = (start + end) / 2
+        p = self._part(name, bm, color, (0, 0, 0), (0, 0, 0))
+        p.transform(m)
+        p.axis = (start.copy(), end.copy())
+        for point, e in zip((start, end), ends):
+            if e is None or (not joinery._is_vec(e) and not joinery._is_part(e) and not list(e)):
+                continue
+            try:
+                joinery.meet(p, e, end=point, joint=joint, embed=embed, end_color=end_color)
+            except joinery.JointError as err:
+                raise BuildError(f"beam '{name}': {err}") from None
+        return p
 
     def cylinder(self, name, radius, height, sides=None, radius_top=None, at=(0, 0, 0), rot=(0, 0, 0),
                  color=None, caps=(True, True), offset=0.0):
@@ -927,6 +974,12 @@ class Asset:
         if self.clips and not self.bones:
             raise BuildError("Clips need a rig: add bones (at least one 'root') and bind parts.")
         self._precheck()
+        try:
+            self.joint_warnings, self.joint_gaps = joinery.check(
+                self.parts, ground=0.0 if self.pivot in ("base", "tile") else None)
+        except Exception as e:   # the joint check must never stop a build
+            self.joint_warnings, self.joint_gaps = [], None
+            self.notes.append(f"joint check skipped: {type(e).__name__}: {e}")
         out, ranges = self._combine_parts()  # pure bmesh work: nothing in the scene yet
         try:
             self._prepare_collection()
