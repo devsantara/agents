@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: log-cabin-notched-corners
+expected_outcome: |
+  A faceted low poly log cabin whose log courses alternate between the two walls at every corner, with logs extending past the corners and each log resting on the one below rather than intersecting it as a cylinder. Every log cut by an opening is tied to a jamb board, the roof bears on the gable or top logs, and the door is sized for the figure, all within the building budget. Delivered as .glb and .blend per asset with the six preview sheets plus closeup.png.

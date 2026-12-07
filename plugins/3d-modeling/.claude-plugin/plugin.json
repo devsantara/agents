@@ -1,0 +1,22 @@
+{
+  "name": "3d-modeling",
+  "displayName": "3D Modeling",
+  "version": "0.0.0",
+  "description": "Skills and tools for 3D modeling, animation and game art in Blender",
+  "author": {
+    "name": "Devsantara",
+    "url": "https://github.com/devsantara"
+  },
+  "homepage": "https://github.com/devsantara/agents/tree/main/plugins/3d-modeling",
+  "repository": "https://github.com/devsantara/agents",
+  "license": "MIT",
+  "keywords": [
+    "3d",
+    "blender",
+    "modeling",
+    "animation",
+    "low-poly",
+    "game-assets",
+    "gltf"
+  ]
+}

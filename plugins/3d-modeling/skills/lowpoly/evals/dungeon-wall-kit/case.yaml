@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: dungeon-wall-kit
+expected_outcome: |
+  Four faceted low poly kit pieces whose dimensions are whole multiples of the 2 m grid, with one shared pivot convention and one wall height. They assemble into a test room with no gaps, steps, holes at corners or z-fighting between pieces; the doorway is wide and tall enough for the scale figure and framed; walls have real thickness; each piece stays within the `building_module` budget (50-500 tris). Delivered as .glb and .blend per asset with the six preview sheets plus closeup.png.

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: stone-well-windlass
+expected_outcome: |
+  A faceted low poly well whose round wall of staggered stones stands about 0.6-1.0 m high. Two posts stand on the wall or reach the ground and carry a small roof; a windlass drum turns on an axle that runs through both posts with a crank on one end; rope wound on the drum runs down to the bucket handle; and the bucket hangs inside the opening, clear of the wall. Nothing floats. It is delivered with sheets, a base pivot and collision. Delivered as .glb and .blend per asset with the six preview sheets plus closeup.png.

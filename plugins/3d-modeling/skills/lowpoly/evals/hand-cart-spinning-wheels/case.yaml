@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: hand-cart-spinning-wheels
+expected_outcome: |
+  A faceted low poly hand cart with a bed, two handles, an axle and two spoked wheels. Both wheels stand on the ground, share one axis and are carried by an axle that passes through both hubs; spokes are seated in hub and rim, and the wheels clear the bed. Each wheel turns on a bone whose head sits on the axle, in a seamless, linear `spin_loop`. The cart has a base pivot, a budget class stated in the brief, and collision. Delivered as .glb and .blend per asset with the six preview sheets plus closeup.png.

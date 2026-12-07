@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: fox-idle-trot
+expected_outcome: |
+  A faceted low poly fox with its pushed archetype (big brush tail, pointed ears, white chest and tail tip), roughly real scale at about 0.3-0.6 m to the shoulder, skinned to a quadruped rig with spine, neck, head, ears, multi-bone legs and a tail chain. It has an `idle_loop` and an in-place trot loop in which diagonal leg pairs move together, each paw plants on the ground during stance and never sinks, and the tail follows with overlapping action. It stays within the creature budget (300-3000 tris), with a capsule hint or collision and an MP4 per clip. Delivered as .glb and .blend per asset with the six preview sheets plus closeup.png.

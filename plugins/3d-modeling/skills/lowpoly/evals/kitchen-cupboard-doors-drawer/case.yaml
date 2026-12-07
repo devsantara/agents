@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: kitchen-cupboard-doors-drawer
+expected_outcome: |
+  A faceted low poly base cupboard with its top at counter height (about 0.85-0.95 m), standing on a plinth or legs on the floor. Two doors are hinged on their outer edges, each on a bone with an open clip, and they swing without hitting each other or the carcass; reveals are small and even; the drawer box sits inside the carcass and slides straight out in its own clip; handles are modeled. It is delivered with sheets. Delivered as .glb and .blend per asset with the six preview sheets plus closeup.png.
